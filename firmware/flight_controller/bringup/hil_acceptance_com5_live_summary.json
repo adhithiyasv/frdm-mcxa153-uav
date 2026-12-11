@@ -1,0 +1,122 @@
+{
+  "schema": "frdm-mcxa153-uav-hil-acceptance-v1",
+  "status": "PASS",
+  "live_hardware": true,
+  "port": "COM5",
+  "baud": 115200,
+  "source": "scripted pilot setpoints; simulated onboard IMU/barometer",
+  "physical_actuator_outputs_enabled": false,
+  "tests": {
+    "startup_self_test": {
+      "status": "PASS",
+      "evidence": "fresh firmware greeting observed"
+    },
+    "clock_sync": {
+      "status": "PASS",
+      "samples": 5,
+      "best_rtt_ms": 7.564699999875302,
+      "uncertainty_ms": 3.782349999937651
+    },
+    "neutral_calibration": {
+      "status": "PASS",
+      "samples": 12,
+      "mcu_calibrated": true
+    },
+    "arm": {
+      "status": "PASS",
+      "mcu_armed": true
+    },
+    "hover_stability": {
+      "status": "PASS",
+      "target_altitude_m": 0.3,
+      "final_altitude_mean_m": 0.2742940397281508,
+      "final_vertical_speed_mean_m_s": 0.20194537479737665,
+      "max_roll_pitch_deg": 0.0,
+      "mcu_armed_throughout": true,
+      "thresholds": {
+        "altitude_error_m": 0.15,
+        "vertical_speed_m_s": 0.25,
+        "roll_pitch_deg": 5.0
+      }
+    },
+    "roll_pitch_response": {
+      "status": "PASS",
+      "nonzero_differential_mcu_commands": true,
+      "mcu_armed_throughout": true,
+      "roll_samples": 50,
+      "pitch_samples": 50
+    },
+    "disturbance_rejection": {
+      "status": "PASS",
+      "peak_roll_deg": 2.118357412344937,
+      "final_mean_abs_roll_deg": 0.44101587399235564,
+      "mcu_armed_throughout": true
+    },
+    "pilot_timeout_failsafe": {
+      "status": "PASS",
+      "mcu_armed_at_stage_entry": true,
+      "mcu_armed": false,
+      "motor_commands": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mcu_failsafe_count_at_stage_entry": 0,
+      "mcu_failsafe_count": 1,
+      "mcu_failsafe_reason": "SENSOR_STALE"
+    },
+    "final_disarm": {
+      "status": "PASS",
+      "mcu_armed": false,
+      "motor_commands": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "timing": {
+    "host_rtt_ms": {
+      "count": 477,
+      "min": 12.075299999651179,
+      "mean": 14.037450733757924,
+      "max": 16.14640000025247,
+      "p99": 14.562599999862869
+    },
+    "packet_age_at_mcu_ingress_ms": {
+      "count": 477,
+      "min": 5.357752946565597,
+      "mean": 7.015345927619146,
+      "max": 10.99723333345537,
+      "p99": 10.685416667001846
+    },
+    "mcu_control_period_us": {
+      "count": 467,
+      "min": 12883.0,
+      "mean": 15101.777301927195,
+      "max": 24792.0,
+      "p99": 16575.0
+    },
+    "mcu_control_duration_us": {
+      "count": 477,
+      "min": 0.0,
+      "mean": 896.266247379455,
+      "max": 997.0,
+      "p99": 997.0
+    },
+    "mcu_deadline_misses_total": 316,
+    "mcu_failsafe_count": 1,
+    "clock_sync_uncertainty_ms": 3.782349999937651,
+    "mcu_clock_hz_estimate": 12060896.74734744
+  },
+  "notes": [
+    "MCU packet age is estimated from serial-exchange host midpoints; the cycle-rate fit uses matched MCU telemetry and uncertainty is at least half the best SYNC RTT.",
+    "MCU control duration covers update_hil_motors only, not the UART frame parser or telemetry transmission.",
+    "Hover thresholds are simulation acceptance thresholds, not physical-flight criteria."
+  ],
+  "csv_log": "hil_acceptance_com5_live.csv",
+  "sample_count": 477,
+  "final_safety_action": "DISARM transmitted"
+}

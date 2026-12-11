@@ -1,0 +1,43 @@
+# Python runtime and test artifacts
+__pycache__/
+**/__pycache__/
+*.pyc
+*.py[cod]
+*.log
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# HIL captures and generated measurements
+*_test_*.csv
+captured_*.csv
+gesture_uav_*.csv
+web_controller_hil_*.csv
+frdm_mcxa153_uav_*.csv
+frdm_mcxa153_uav_hil.csv
+!firmware/flight_controller/bringup/hil_acceptance_com5_live.csv
+!firmware/flight_controller/bringup/hil_acceptance_com5_live_summary.json
+
+# Local firmware build and simulation outputs
+debug/
+build/
+**/debug/
+**/build/
+slprj/
+CMakeFiles/
+CMakeCache.txt
+compile_commands.json
+*.elf
+*.bin
+*.hex
+*.map
+
+# Machine-specific editor and OS state
+*.code-workspace
+.vscode/
+firmware/flight_controller/bringup/.vscode/
+.idea/
+.DS_Store
+Thumbs.db

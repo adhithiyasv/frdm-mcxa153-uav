@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080d13">
+    <title>FRDM-MCXA153 UAV | Flight Simulation</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="FRDM-MCXA153 UAV flight dashboard">
+        <span class="brand-mark">F</span>
+        <span><strong>FRDM-MCXA153 UAV</strong><small>QUAD-X FLIGHT VIEW</small></span>
+      </a>
+      <div class="top-status">
+        <span id="stateBadge" class="state-badge disconnected">DISCONNECTED</span>
+        <span class="connection"><i id="wsDot" class="dot"></i>WS <b id="wsStatus">OFFLINE</b></span>
+        <span class="connection"><i id="mcuDot" class="dot"></i>MCU <b id="mcuStatus">WAITING</b></span>
+        <span class="simulation-badge">SIMULATION ONLY</span>
+      </div>
+    </header>
+
+    <main class="dashboard-grid">
+      <section class="viewport-panel panel" aria-label="Virtual aircraft view">
+        <div class="viewport-heading">
+          <div>
+            <span class="eyebrow">MCU HIL · VIRTUAL ACTUATORS</span>
+            <h1>Quad-X <span>flight view</span></h1>
+          </div>
+          <div class="viewport-controls" aria-label="Camera presets">
+            <button type="button" data-view="follow">FOLLOW</button>
+            <button type="button" data-view="orbit" class="active">ORBIT</button>
+            <button type="button" data-view="side">SIDE</button>
+            <button type="button" data-view="top">TOP</button>
+            <button type="button" id="resetCamera" class="reset-button" aria-label="Reset camera">RESET VIEW</button>
+          </div>
+        </div>
+        <div class="viewport-wrap">
+          <div id="viewport" aria-label="Interactive 3D virtual quadcopter"></div>
+          <div class="scene-label"><i class="live-dot"></i><span id="sceneStatus">WAITING FOR HIL STATE</span></div>
+          <div class="altitude-ruler" aria-label="Virtual altitude from zero to twenty meters">
+            <span>20 m</span><div class="ruler-track"><i id="altitudeFill"></i></div><span>0 m</span>
+            <strong id="viewportAltitude">0.00 m</strong>
+          </div>
+          <div class="pose-readout">
+            <div><span>ROLL</span><strong id="rollValue">—<small>°</small></strong></div>
+            <div><span>PITCH</span><strong id="pitchValue">—<small>°</small></strong></div>
+            <div><span>YAW</span><strong id="yawValue">—<small>°</small></strong></div>
+          </div>
+          <div id="viewportNotice" class="viewport-notice">WAITING FOR MCU TELEMETRY</div>
+        </div>
+        <div class="viewport-caption">
+          <span><i class="legend-front"></i> FRONT · NOSE</span>
+          <span>MCU MOTOR OUTPUTS DRIVE VIRTUAL ROTORS</span>
+        </div>
+      </section>
+
+      <aside class="instrument-panel panel" aria-label="Flight instruments">
+        <section class="status-card">
+          <div class="card-heading"><span>FLIGHT STATUS</span><span id="statusReason">WAITING FOR MCU</span></div>
+          <div id="statusDetail" class="status-detail">Connect the HIL bridge to begin.</div>
+        </section>
+
+        <section class="instrument-section">
+          <div class="section-heading"><span>ATTITUDE &amp; ALTITUDE</span><small>VIRTUAL VEHICLE</small></div>
+          <div class="attitude-grid">
+            <article class="instrument-card">
+              <span>ROLL</span>
+              <div class="horizon"><div id="rollHorizon" class="horizon-disc"><i></i></div><b class="horizon-mark"></b></div>
+              <strong id="rollInstrument">—<small>°</small></strong>
+            </article>
+            <article class="instrument-card">
+              <span>PITCH</span>
+              <div class="horizon"><div id="pitchHorizon" class="horizon-disc"><i></i></div><b class="horizon-mark"></b></div>
+              <strong id="pitchInstrument">—<small>°</small></strong>
+            </article>
+            <article class="instrument-card yaw-card">
+              <span>YAW</span>
+              <div class="compass"><i id="yawNeedle"></i><b>N</b></div>
+              <strong id="yawInstrument">—<small>°</small></strong>
+            </article>
+            <article class="instrument-card altitude-card">
+              <span>ALTITUDE</span>
+              <div class="altitude-gauge"><i id="altitudeGauge"></i><b>20 m</b></div>
+              <strong id="altitudeInstrument">—<small>m</small></strong>
+            </article>
+          </div>
+        </section>
+
+        <section class="motor-section">
+          <div class="section-heading"><span>MCU MOTOR OUTPUTS</span><small>0–1000</small></div>
+          <div class="motor-grid">
+            <article class="motor-card"><div><b>M1</b><span>FL</span><strong id="m1Value">—</strong></div><i class="motor-track"><b id="m1Bar"></b></i></article>
+            <article class="motor-card"><div><b>M2</b><span>FR</span><strong id="m2Value">—</strong></div><i class="motor-track"><b id="m2Bar"></b></i></article>
+            <article class="motor-card"><div><b>M4</b><span>RL</span><strong id="m4Value">—</strong></div><i class="motor-track"><b id="m4Bar"></b></i></article>
+            <article class="motor-card"><div><b>M3</b><span>RR</span><strong id="m3Value">—</strong></div><i class="motor-track"><b id="m3Bar"></b></i></article>
+          </div>
+        </section>
+
+        <footer class="link-footer">
+          <div>
+            <span>PHYSICS · MEASURED</span>
+            <strong id="physicsRate">—<small> Hz</small></strong>
+            <small class="rate-target">target <b id="physicsTarget">—</b> Hz</small>
+          </div>
+          <div>
+            <span>SENSOR TX · MEASURED</span>
+            <strong id="sensorRate">—<small> Hz</small></strong>
+            <small class="rate-target">target <b id="sensorTarget">—</b> Hz</small>
+          </div>
+          <div><span>MCU RX</span><strong id="mcuRate">—<small> Hz</small></strong></div>
+          <div><span>PILOT RTT</span><strong id="pilotRtt">—<small> ms</small></strong></div>
+        </footer>
+      </aside>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
