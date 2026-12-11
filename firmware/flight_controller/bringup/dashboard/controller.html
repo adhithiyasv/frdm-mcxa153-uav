@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="theme-color" content="#080d13">
+    <title>FRDM-MCXA153 UAV Controller</title>
+    <link rel="stylesheet" href="/controller.css">
+  </head>
+  <body>
+    <div class="rotate-notice">Rotate your phone to landscape to use the controller.</div>
+    <main class="controller">
+      <header class="hud">
+        <div class="brand"><strong>FRDM-MCXA153 UAV</strong><span>MODE 2</span></div>
+        <div class="hud-item state"><span>STATE</span><strong id="flightState">DISARMED</strong></div>
+        <div class="hud-item gate"><span>ARM / GATE</span><strong id="armBanner">BLOCKED: WAITING FOR PILOT OWNER</strong></div>
+        <div class="hud-item motors"><span>MCU M1–M4</span><strong id="motors">— / — / — / —</strong></div>
+        <div class="hud-item altitude"><span>ALTITUDE</span><strong id="altitude">— m</strong></div>
+        <div class="hud-item link"><span>LINK · RTT</span><strong id="connection">CONNECTING</strong><small id="rtt">— ms</small></div>
+      </header>
+
+      <div class="debug-strip" aria-label="Live link diagnostics">
+        <span>TX <b id="txSequence">0</b></span>
+        <span>OWNER <b id="pilotOwner">NO</b></span>
+        <span>MCU RX <b id="mcuRxRate">— Hz</b></span>
+        <span>GATE <b id="armGate">WAITING FOR PILOT OWNER</b></span>
+      </div>
+
+      <section class="sticks" aria-label="Mode 2 dual-stick flight controller">
+        <div class="stick-column">
+          <div class="stick-label"><strong>THROTTLE <i>↑</i></strong><span>YAW <i>↔</i></span></div>
+          <div class="stick" id="leftStick" aria-label="Throttle and yaw stick">
+            <div class="cross horizontal"></div><div class="cross vertical"></div>
+            <div class="stick-ring"></div><div class="stick-knob" id="leftKnob"></div>
+          </div>
+          <div class="axis-values"><span>THR <b id="throttleValue">0%</b></span><span>YAW <b id="yawValue">0.00</b></span></div>
+        </div>
+
+        <div class="controls">
+          <button id="armButton" class="arm-button" type="button">HOLD TO ARM</button>
+          <button id="throttleCut" class="cut-button" type="button">THROTTLE CUT · 0%</button>
+          <button id="estopButton" class="estop-button" type="button">EMERGENCY STOP</button>
+          <p id="controlMessage" role="status">Disarmed. Keep throttle at 0% before arming.</p>
+        </div>
+
+        <div class="stick-column">
+          <div class="stick-label"><strong>PITCH <i>↑</i></strong><span>ROLL <i>↔</i></span></div>
+          <div class="stick" id="rightStick" aria-label="Pitch and roll stick">
+            <div class="cross horizontal"></div><div class="cross vertical"></div>
+            <div class="stick-ring"></div><div class="stick-knob" id="rightKnob"></div>
+          </div>
+          <div class="axis-values"><span>PITCH <b id="pitchValue">0.00</b></span><span>ROLL <b id="rollValue">0.00</b></span></div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/controller.js"></script>
+  </body>
+</html>

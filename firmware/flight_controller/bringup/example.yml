@@ -1,0 +1,16 @@
+frdm_mcxa153_uav:
+  section-type: application
+  contents:
+    meta_path: examples/demo_apps/frdm_mcxa153_uav
+    project-root-path: boards/${board}/demo_apps/led_blinky/${multicore_foldername}
+    document:
+      name: frdm_mcxa153_uav${core_id_suffix_name}
+      category: demo_apps
+      brief: FRDM-MCXA153 UAV firmware implements a numerical flight controller and
+        MCU-in-the-loop HIL for the FRDM-MCXA153. Physical actuator mode is blocked.
+      example_readme:
+      - examples/demo_apps/frdm_mcxa153_uav/readme.md
+      - ${board_root}/${board}/demo_apps/led_blinky/example_board_readme.md
+      - ${board_root}/${board}/examples_shared_readme.md
+  boards:
+    frdmmcxa153: []

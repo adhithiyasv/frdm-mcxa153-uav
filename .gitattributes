@@ -1,0 +1,2 @@
+firmware/flight_controller/bringup/dashboard/vendor/** linguist-vendored
+firmware/flight_controller/bringup/hil_acceptance_com5_live.csv linguist-generated
