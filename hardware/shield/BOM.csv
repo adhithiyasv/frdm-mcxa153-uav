@@ -1,0 +1,30 @@
+Designator,Qty,Value / Part,Footprint,Subsystem,Notes
+"J1, J3",2,SSQ-108-03-T-D (2x8 Female Header),Wavenumber:SSQ-108-03-T-D,MCU Interface,FRDM-MCXA153 mating headers (Samtec 2.54mm)
+J2,1,SSQ-110-03-T-D (2x10 Female Header),FRDM-MCXA153__Shield_Template.PcbLib:SSQ-110-03-T-D,MCU Interface,"FRDM-MCXA153 mating header (SPI1, I2C0, Arm, GND)"
+J4,1,SSQ-106-03-T-D (2x6 Female Header),Wavenumber:SSQ-106-03-T-D,MCU Interface,FRDM-MCXA153 mating header (ADC0-A8 VBAT sense)
+J5,1,IMU_ICM42688P (1x7 Female Socket),Connector_PinSocket_2.54mm:PinSocket_1x07_P2.54mm_Vertical,Sensors (SPI1),ICM-42688-P 6-axis IMU breakout socket
+J6,1,BARO_BMP388 (1x4 Female Socket),Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical,Sensors (I2C0),BMP388 barometric altimeter breakout socket
+"J7, J8, J9, J10",4,ESC_M1..M4 (1x3 Male Header),Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,Actuators (PWM0),"Pin 1=PWM, Pin 2=NC (no BEC back-feed), Pin 3=GND"
+J11,1,RX_ELRS (1x4 Male Header),Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical,RC Telemetry (UART2),"5V, GND, UART2-RXD, UART2-TXD"
+J12,1,PWR_UBEC_5V (1x2 Male Header),Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,Power Input,External 5V UBEC input via D1 reverse-polarity diode
+J13,1,VBAT_SENSE (1x2 Male Header),Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,Battery Monitor,Raw LiPo pack tap (up to 4S / 16.8V nominal)
+J14,1,ARM_SWITCH (1x2 Male Header),Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,Safety Interlock,Hardware arming switch/jumper (3.3V to P3-15)
+J15,1,I2C_AUX (1x4 Male Header),Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical,Expansion (I2C0),Auxiliary 3.3V I2C0 bus (compass/OLED/optical flow)
+J16,1,BUZZER_5V (1x2 Male Header),Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,Status / Audio,5V active/magnetic buzzer (low-side switched by Q1)
+Q1,1,"PN2222A (NPN BJT, 40V 1A)",Package_TO_SOT_THT:TO-92_Inline,Buzzer Driver,"Low-side switch (1=E GND, 2=B via R7/R8, 3=C to J16)"
+D1,1,"1N5819 (Schottky Diode, 40V 1A)",Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal,Power Input,Series reverse-polarity protection on 5V UBEC input
+D2,1,"1N5819 (Schottky Diode, 40V 1A)",Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal,Battery Monitor,ADC overvoltage clamp to LDO-3V3 (DO-35 pitch)
+D3,1,LED 3mm (Power Indicator),LED_THT:LED_D3.0mm,Power Input,SYS-5V power-good indicator (in series with R6)
+D4,1,"1N4148 (Switching Diode, 100V)",Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal,Buzzer Driver,Inductive flyback protection across buzzer J16
+"R1, R2",2,4.7k (0.25W Axial),Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,Sensors (I2C0),I2C0 SDA0/SCL0 pull-up resistors to LDO-3V3
+R3,1,"100k (0.25W Axial, 1% rec.)",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,Battery Monitor,Upper VBAT voltage divider resistor (1/6 ratio)
+R4,1,"20k (0.25W Axial, 1% rec.)",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,Battery Monitor,Lower VBAT voltage divider resistor (1/6 ratio)
+R5,1,10k (0.25W Axial),Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,Safety Interlock,Pull-down on P3-15/GPIO (failsafe disarmed state)
+R6,1,1k (0.25W Axial),Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,Power Input,Current-limiting resistor for power LED D3 (~2.7mA)
+R7,1,1k (0.25W Axial),Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,Buzzer Driver,Base current-limiting resistor for Q1 (~2.6mA)
+R8,1,10k (0.25W Axial),Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,Buzzer Driver,Base pull-down resistor for Q1 (silent during reset)
+C1,1,100nF (Ceramic Disc),Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P2.50mm,Battery Monitor,ADC low-pass filter (fc ~95.5 Hz) & charge reservoir
+C2,1,220uF / 16V (Electrolytic),Capacitor_THT:CP_Radial_D6.3mm_P2.50mm,Power Input,"Bulk decoupling on SYS-5V (+ Pad 1, - Pad 2 GND)"
+C3,1,100nF (Ceramic Disc),Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P2.50mm,Power Input,High-frequency bypass on SYS-5V
+"C4, C5",2,100nF (Ceramic Disc),Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P2.50mm,Sensors (3.3V Rail),Local LDO-3V3 decoupling near J5 (IMU) and J6/J15 (I2C)
+"H1, H2, H3, H4",4,M3 Mounting Hole (3.2mm NPTH),MountingHole:MountingHole_3.2mm_M3,Mechanical,Corner standoffs aligned to FRDM-MCXA153 (87.0 x 49.8mm)

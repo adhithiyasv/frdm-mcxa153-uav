@@ -41,3 +41,9 @@ firmware/flight_controller/bringup/.vscode/
 .idea/
 .DS_Store
 Thumbs.db
+
+# KiCad local editor state, locks, and backups
+*.kicad_prl
+*.lck
+*-backups/
+**/.history/

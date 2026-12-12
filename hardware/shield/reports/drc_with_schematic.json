@@ -1,0 +1,1636 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-12T13:16:04",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "PTH inside courtyard",
+            "key": "pth_inside_courtyard"
+        },
+        {
+            "description": "NPTH inside courtyard",
+            "key": "npth_inside_courtyard"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning"
+    ],
+    "kicad_version": "10.0.8",
+    "schematic_parity": [
+        {
+            "description": "Wavenumber:SSQ-108-03-T-D doesn't match footprint given by symbol ()",
+            "items": [
+                {
+                    "description": "Footprint J1",
+                    "pos": {
+                        "x": 166.2711,
+                        "y": 82.1186
+                    },
+                    "uuid": "d364502e-b9d0-44cb-a4a4-13c69000625d"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_mismatch"
+        },
+        {
+            "description": "FRDM-MCXA153__Shield_Template.PcbLib:SSQ-110-03-T-D doesn't match footprint given by symbol ()",
+            "items": [
+                {
+                    "description": "Footprint J2",
+                    "pos": {
+                        "x": 141.8971,
+                        "y": 82.1436
+                    },
+                    "uuid": "950146b5-b604-4e35-8f55-eda7e6f13d12"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_mismatch"
+        },
+        {
+            "description": "Wavenumber:SSQ-108-03-T-D doesn't match footprint given by symbol ()",
+            "items": [
+                {
+                    "description": "Footprint J3",
+                    "pos": {
+                        "x": 148.5011,
+                        "y": 127.8636
+                    },
+                    "uuid": "bb3181bd-0d13-4a54-95f3-e6e875b61569"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_mismatch"
+        },
+        {
+            "description": "Wavenumber:SSQ-106-03-T-D doesn't match footprint given by symbol ()",
+            "items": [
+                {
+                    "description": "Footprint J4",
+                    "pos": {
+                        "x": 168.8221,
+                        "y": 127.8636
+                    },
+                    "uuid": "b335acb2-7f32-423e-a379-2cf85f98e7d5"
+                }
+            ],
+            "severity": "warning",
+            "type": "footprint_symbol_mismatch"
+        }
+    ],
+    "source": "FRDM-MCXA153__Shield_Template.kicad_pcb",
+    "unconnected_items": [],
+    "violations": [
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 1 [/P1-4/ADC0-A20] of J2",
+                    "pos": {
+                        "x": 153.3271,
+                        "y": 83.4136
+                    },
+                    "uuid": "3dc4ecef-17fb-4903-813e-1ddc823ffff8"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 2 [/P3-15/GPIO] of J2",
+                    "pos": {
+                        "x": 153.3271,
+                        "y": 80.8736
+                    },
+                    "uuid": "8df43600-cf1b-44fe-a494-b9e4bd0867be"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 3 [/P1-5/ADC0-A21] of J2",
+                    "pos": {
+                        "x": 150.7871,
+                        "y": 83.4136
+                    },
+                    "uuid": "6efb89d2-67f9-492a-b5d0-92940d573817"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 4 [/P3-14/PWM0-X2] of J2",
+                    "pos": {
+                        "x": 150.7871,
+                        "y": 80.8736
+                    },
+                    "uuid": "736ba4f7-0077-41cb-8835-b2646805de7c"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 5 [/P2-3/ADC0-A2] of J2",
+                    "pos": {
+                        "x": 148.2471,
+                        "y": 83.4136
+                    },
+                    "uuid": "a8a4f0cf-e265-4daf-949c-6c9bf5fadb91"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 6 [/P2-6/CSI1] of J2",
+                    "pos": {
+                        "x": 148.2471,
+                        "y": 80.8736
+                    },
+                    "uuid": "54f7dd82-6937-4858-961e-2781cf83691c"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 7 [/P2-1/ADC0-A1] of J2",
+                    "pos": {
+                        "x": 145.7071,
+                        "y": 83.4136
+                    },
+                    "uuid": "0e189fca-b021-464b-96b3-83c31fc356bf"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 8 [/P2-13/SDO1] of J2",
+                    "pos": {
+                        "x": 145.7071,
+                        "y": 80.8736
+                    },
+                    "uuid": "6c91a8a7-31a9-40c0-8c67-d15dc869e578"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 9 [/P2-2/ADC0-A4] of J2",
+                    "pos": {
+                        "x": 143.1671,
+                        "y": 83.4136
+                    },
+                    "uuid": "dc350523-1b88-434b-bfd0-ceabf3f814d8"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 10 [/P2-16/SDI1] of J2",
+                    "pos": {
+                        "x": 143.1671,
+                        "y": 80.8736
+                    },
+                    "uuid": "264d8472-b810-4abd-9e7a-66d81e136c8c"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 11 [unconnected-(J2-Pin_11-Pad11)] of J2",
+                    "pos": {
+                        "x": 140.6271,
+                        "y": 83.4136
+                    },
+                    "uuid": "fa20ba2c-db6c-4419-a433-d16de90d9121"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 12 [/P2-12/SCK1] of J2",
+                    "pos": {
+                        "x": 140.6271,
+                        "y": 80.8736
+                    },
+                    "uuid": "0c5b3f85-9223-42e0-ae78-b0866676f541"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 13 [unconnected-(J2-Pin_13-Pad13)] of J2",
+                    "pos": {
+                        "x": 138.0871,
+                        "y": 83.4136
+                    },
+                    "uuid": "0c6a76fd-7509-420b-9c24-1c89d051fe5d"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 14 [GND] of J2",
+                    "pos": {
+                        "x": 138.0871,
+                        "y": 80.8736
+                    },
+                    "uuid": "01515354-76a5-46ba-9cb2-d2e57c3538d9"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 15 [unconnected-(J2-Pin_15-Pad15)] of J2",
+                    "pos": {
+                        "x": 135.5471,
+                        "y": 83.4136
+                    },
+                    "uuid": "1189c503-e8b3-4a0e-8627-236b29f8c498"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 16 [VDDA_MCU] of J2",
+                    "pos": {
+                        "x": 135.5471,
+                        "y": 80.8736
+                    },
+                    "uuid": "caff12b1-0259-45f0-bde1-b0d4f814376c"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 17 [unconnected-(J2-Pin_17-Pad17)] of J2",
+                    "pos": {
+                        "x": 133.0071,
+                        "y": 83.4136
+                    },
+                    "uuid": "d6db3f16-acb2-4646-9391-97a6dd2c3957"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 18 [/P1-8/SDA0] of J2",
+                    "pos": {
+                        "x": 133.0071,
+                        "y": 80.8736
+                    },
+                    "uuid": "5010a9e4-3ddd-4a66-9910-13a2640f6fe1"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 19 [unconnected-(J2-Pin_19-Pad19)] of J2",
+                    "pos": {
+                        "x": 130.4671,
+                        "y": 83.4136
+                    },
+                    "uuid": "54adf561-3ebc-4513-b1b2-c7bf767ac4c5"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 20 [/P1-9/SCL0] of J2",
+                    "pos": {
+                        "x": 130.4671,
+                        "y": 80.8736
+                    },
+                    "uuid": "be80dc4f-5a30-4f69-910e-5d59a047eda8"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 1 [unconnected-(J4-Pin_1-Pad1)] of J4",
+                    "pos": {
+                        "x": 162.4721,
+                        "y": 126.5936
+                    },
+                    "uuid": "3c124ca9-c427-42d0-91b4-c2da3d08ba50"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 2 [/P1-10/ADC0-A8] of J4",
+                    "pos": {
+                        "x": 162.4721,
+                        "y": 129.1336
+                    },
+                    "uuid": "397cf359-822e-44b7-9ab0-ffde46515673"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 3 [unconnected-(J4-Pin_3-Pad3)] of J4",
+                    "pos": {
+                        "x": 165.0121,
+                        "y": 126.5936
+                    },
+                    "uuid": "2934d677-78c5-4fd8-916f-d2235140e2d1"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 4 [/P1-12/ADC0-A10] of J4",
+                    "pos": {
+                        "x": 165.0121,
+                        "y": 129.1336
+                    },
+                    "uuid": "a44e5516-98eb-440f-8767-dfdbfe576aa9"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 5 [unconnected-(J4-Pin_5-Pad5)] of J4",
+                    "pos": {
+                        "x": 167.5521,
+                        "y": 126.5936
+                    },
+                    "uuid": "d7a2a1e2-68c1-4903-9daf-be3633a6ab69"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 6 [/P1-13/ADC0-A11] of J4",
+                    "pos": {
+                        "x": 167.5521,
+                        "y": 129.1336
+                    },
+                    "uuid": "0b5ee7f7-8309-4f94-bd24-c0c79b6c49c3"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 7 [unconnected-(J4-Pin_7-Pad7)] of J4",
+                    "pos": {
+                        "x": 170.0921,
+                        "y": 126.5936
+                    },
+                    "uuid": "4ca4d673-6187-4e62-9aa2-7d036df9bb6d"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 8 [/P2-0/ADC0-A0] of J4",
+                    "pos": {
+                        "x": 170.0921,
+                        "y": 129.1336
+                    },
+                    "uuid": "d8029d54-1407-4590-b808-d3c630f66dde"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 9 [/P1-11/GPIO] of J4",
+                    "pos": {
+                        "x": 172.6321,
+                        "y": 126.5936
+                    },
+                    "uuid": "f0122022-3b16-47b9-88e6-8127882bb0d9"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 10 [/P3-31/ADC0-A12] of J4",
+                    "pos": {
+                        "x": 172.6321,
+                        "y": 129.1336
+                    },
+                    "uuid": "0eaf8a5a-ab95-4e38-9696-e2e57b60fdd8"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 11 [/P3-29/GPIO] of J4",
+                    "pos": {
+                        "x": 175.1721,
+                        "y": 126.5936
+                    },
+                    "uuid": "db315e51-d1c1-41a4-bebd-7d981e4b653e"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 12 [/P3-30/ADC0-A13] of J4",
+                    "pos": {
+                        "x": 175.1721,
+                        "y": 129.1336
+                    },
+                    "uuid": "a464d5f8-19ef-41cd-a090-a6e770e6d325"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 1 [/P2-7/TRIG10] of J3",
+                    "pos": {
+                        "x": 139.6111,
+                        "y": 126.5936
+                    },
+                    "uuid": "fe23e250-1b1b-48f8-8482-fb647dd113f7"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 2 [unconnected-(J3-Pin_2-Pad2)] of J3",
+                    "pos": {
+                        "x": 139.6111,
+                        "y": 129.1336
+                    },
+                    "uuid": "8d6603bf-153e-4c3b-82eb-0b02f2d675a5"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 3 [/P3-31/TRIG5] of J3",
+                    "pos": {
+                        "x": 142.1511,
+                        "y": 126.5936
+                    },
+                    "uuid": "04971e6a-4ffc-476b-8be6-70fff88bcf4c"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 4 [VDD-BOARD] of J3",
+                    "pos": {
+                        "x": 142.1511,
+                        "y": 129.1336
+                    },
+                    "uuid": "87c9b9cc-b72a-48fa-9fa3-10a2a6680cd7"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 5 [/P3-11/PWM0-B2] of J3",
+                    "pos": {
+                        "x": 144.6911,
+                        "y": 126.5936
+                    },
+                    "uuid": "6ba2c288-1774-4725-8391-d09ac2f41344"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 6 [/MCU-RESETn] of J3",
+                    "pos": {
+                        "x": 144.6911,
+                        "y": 129.1336
+                    },
+                    "uuid": "72fb6429-7259-4673-99fb-2ee516697c6c"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 7 [/P3-10/PWM0-A2] of J3",
+                    "pos": {
+                        "x": 147.2311,
+                        "y": 126.5936
+                    },
+                    "uuid": "bff0eca5-f332-4600-8592-fe9789d7319e"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 8 [LDO-3V3] of J3",
+                    "pos": {
+                        "x": 147.2311,
+                        "y": 129.1336
+                    },
+                    "uuid": "c65ad81c-4751-4631-bb57-0e699db6b1e4"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 9 [/P3-9/PWM0-B1] of J3",
+                    "pos": {
+                        "x": 149.7711,
+                        "y": 126.5936
+                    },
+                    "uuid": "eaabca75-2688-4ec1-9a7f-7c9a6467e46d"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 10 [SYS-5V] of J3",
+                    "pos": {
+                        "x": 149.7711,
+                        "y": 129.1336
+                    },
+                    "uuid": "7e987a22-efc8-45ef-9d5e-347f8299c551"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 11 [/P3-8/PWM0-A1] of J3",
+                    "pos": {
+                        "x": 152.3111,
+                        "y": 126.5936
+                    },
+                    "uuid": "a31eaceb-b151-40b6-9fdc-6e4ef71d3890"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 12 [GND] of J3",
+                    "pos": {
+                        "x": 152.3111,
+                        "y": 129.1336
+                    },
+                    "uuid": "c7905fc6-504e-4947-859b-20f66fd8f351"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 13 [/P3-7/PWM0-B0] of J3",
+                    "pos": {
+                        "x": 154.8511,
+                        "y": 126.5936
+                    },
+                    "uuid": "4c7aa39d-b76c-4dde-8317-7c29cc846ad6"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 14 [GND] of J3",
+                    "pos": {
+                        "x": 154.8511,
+                        "y": 129.1336
+                    },
+                    "uuid": "029dc694-8f0e-4509-9703-623b2db75cd2"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 15 [/P3-6/PWM0-A0] of J3",
+                    "pos": {
+                        "x": 157.3911,
+                        "y": 126.5936
+                    },
+                    "uuid": "76399010-48af-4aa7-9e76-4343bb97234d"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 16 [5v-9v] of J3",
+                    "pos": {
+                        "x": 157.3911,
+                        "y": 129.1336
+                    },
+                    "uuid": "f99cc43c-bf7b-4a75-b13e-c5dd9223b25d"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 1 [/P1-7/GPIO] of J1",
+                    "pos": {
+                        "x": 175.1611,
+                        "y": 83.3886
+                    },
+                    "uuid": "3d08d129-5a01-4ffb-84d5-241bbac7ffe7"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 2 [/P1-4/UART2-RXD] of J1",
+                    "pos": {
+                        "x": 175.1611,
+                        "y": 80.8486
+                    },
+                    "uuid": "e02966bc-16fa-4d96-b426-6248261eeb8d"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 3 [/P1-6/TRIG2] of J1",
+                    "pos": {
+                        "x": 172.6211,
+                        "y": 83.3886
+                    },
+                    "uuid": "c5cdda0d-f96b-4665-ae75-2a51e95e978a"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 4 [/P1-5/UART2-TXD] of J1",
+                    "pos": {
+                        "x": 172.6211,
+                        "y": 80.8486
+                    },
+                    "uuid": "54fc58a3-12b7-4ec2-bbd6-3a4c1ed8742d"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 5 [unconnected-(J1-Pin_5-Pad5)] of J1",
+                    "pos": {
+                        "x": 170.0811,
+                        "y": 83.3886
+                    },
+                    "uuid": "85370d0e-b3a4-4eab-8d18-795a7e2b5f87"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 6 [/P2-4/GPIO] of J1",
+                    "pos": {
+                        "x": 170.0811,
+                        "y": 80.8486
+                    },
+                    "uuid": "e00e0633-d9dd-46ea-9e74-89e0774bae07"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 7 [unconnected-(J1-Pin_7-Pad7)] of J1",
+                    "pos": {
+                        "x": 167.5411,
+                        "y": 83.3886
+                    },
+                    "uuid": "d511137e-ef38-44b9-a6a9-12fb5e0a18a3"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 8 [/P3-0/PWM0-A0] of J1",
+                    "pos": {
+                        "x": 167.5411,
+                        "y": 80.8486
+                    },
+                    "uuid": "0181fe51-16c9-467f-8dd2-c35a0a3e7b88"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 9 [unconnected-(J1-Pin_9-Pad9)] of J1",
+                    "pos": {
+                        "x": 165.0011,
+                        "y": 83.3886
+                    },
+                    "uuid": "fc68783f-37fe-4d06-bd02-6595eec62cbc"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 10 [/P2-5/GPIO] of J1",
+                    "pos": {
+                        "x": 165.0011,
+                        "y": 80.8486
+                    },
+                    "uuid": "a213f979-c3d4-47c5-bc3a-e1cbd628d624"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 11 [unconnected-(J1-Pin_11-Pad11)] of J1",
+                    "pos": {
+                        "x": 162.4611,
+                        "y": 83.3886
+                    },
+                    "uuid": "08cb23cc-88a8-4330-957d-dea5bea12cb3"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 12 [/P3-12/PWM0-X2] of J1",
+                    "pos": {
+                        "x": 162.4611,
+                        "y": 80.8486
+                    },
+                    "uuid": "6aed6cb0-3f58-41f6-ab1c-1afc9b2d9f1b"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 13 [unconnected-(J1-Pin_13-Pad13)] of J1",
+                    "pos": {
+                        "x": 159.9211,
+                        "y": 83.3886
+                    },
+                    "uuid": "d0900243-0d9b-4bf7-9774-da87977f2d28"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 14 [/P3-13/PWM0-X1] of J1",
+                    "pos": {
+                        "x": 159.9211,
+                        "y": 80.8486
+                    },
+                    "uuid": "b37a693d-d0e0-4ce7-b40a-436cc8cd5ceb"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 15 [unconnected-(J1-Pin_15-Pad15)] of J1",
+                    "pos": {
+                        "x": 157.3811,
+                        "y": 83.3886
+                    },
+                    "uuid": "342604d0-9801-4e1e-86a6-6c95144d3c92"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "Padstack is questionable (negative solder paste margin is larger than pad; no solder paste mask will be generated)",
+            "items": [
+                {
+                    "description": "PTH pad 16 [/P3-1/GPIO] of J1",
+                    "pos": {
+                        "x": 157.3811,
+                        "y": 80.8486
+                    },
+                    "uuid": "cc9eeb71-b393-4926-90ee-cfc18f028dd9"
+                }
+            ],
+            "severity": "warning",
+            "type": "padstack"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Resistor_THT'",
+            "items": [
+                {
+                    "description": "Footprint R6",
+                    "pos": {
+                        "x": 191.3491,
+                        "y": 99.9466
+                    },
+                    "uuid": "00f6ee28-de88-401e-b9fb-58470bc97760"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Connector_PinHeader_2.54mm'",
+            "items": [
+                {
+                    "description": "Footprint J16",
+                    "pos": {
+                        "x": 109.7691,
+                        "y": 117.9466
+                    },
+                    "uuid": "01307e0a-cdb4-49ab-853e-8d66fce63385"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'MountingHole'",
+            "items": [
+                {
+                    "description": "Footprint H4",
+                    "pos": {
+                        "x": 191.9351,
+                        "y": 129.6416
+                    },
+                    "uuid": "0d02fba1-5bd4-4aa3-8e74-ac2c1ade4499"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Resistor_THT'",
+            "items": [
+                {
+                    "description": "Footprint R8",
+                    "pos": {
+                        "x": 115.7691,
+                        "y": 111.4466
+                    },
+                    "uuid": "138841c8-3cbc-4c4f-a3aa-89f1f23f1716"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Connector_PinHeader_2.54mm'",
+            "items": [
+                {
+                    "description": "Footprint J11",
+                    "pos": {
+                        "x": 175.7691,
+                        "y": 90.8266
+                    },
+                    "uuid": "2a2daabf-2f37-4395-bbba-f6abf30d365f"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Connector_PinHeader_2.54mm'",
+            "items": [
+                {
+                    "description": "Footprint J13",
+                    "pos": {
+                        "x": 184.7691,
+                        "y": 117.4466
+                    },
+                    "uuid": "2eee85ec-d8ec-4008-9e8b-be4ed5fced37"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Connector_PinSocket_2.54mm'",
+            "items": [
+                {
+                    "description": "Footprint J6",
+                    "pos": {
+                        "x": 129.7691,
+                        "y": 89.8666
+                    },
+                    "uuid": "3010c3ae-50e3-4776-ab2c-21e7d8a5a82f"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Connector_PinHeader_2.54mm'",
+            "items": [
+                {
+                    "description": "Footprint J7",
+                    "pos": {
+                        "x": 115.7691,
+                        "y": 121.9466
+                    },
+                    "uuid": "3405b7fd-5caa-4fd9-a9b7-9c248c834054"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Diode_THT'",
+            "items": [
+                {
+                    "description": "Footprint D1",
+                    "pos": {
+                        "x": 146.2691,
+                        "y": 100.4466
+                    },
+                    "uuid": "399973c7-5208-4052-b355-e93cb067be58"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Capacitor_THT'",
+            "items": [
+                {
+                    "description": "Footprint C4",
+                    "pos": {
+                        "x": 164.7691,
+                        "y": 100.4466
+                    },
+                    "uuid": "468898bb-c046-4ca1-9b56-daf55c787163"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Resistor_THT'",
+            "items": [
+                {
+                    "description": "Footprint R1",
+                    "pos": {
+                        "x": 115.6091,
+                        "y": 89.9466
+                    },
+                    "uuid": "5236b42c-a2dd-444c-a7b8-0dc0fd4e6c4d"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Resistor_THT'",
+            "items": [
+                {
+                    "description": "Footprint R5",
+                    "pos": {
+                        "x": 139.1091,
+                        "y": 88.4466
+                    },
+                    "uuid": "56f27844-d961-433d-a43f-39b4973e8fad"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Connector_PinHeader_2.54mm'",
+            "items": [
+                {
+                    "description": "Footprint J12",
+                    "pos": {
+                        "x": 139.2691,
+                        "y": 108.4466
+                    },
+                    "uuid": "5f601b6c-1966-4fbe-a8a4-ecf3f6dcef8e"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Capacitor_THT'",
+            "items": [
+                {
+                    "description": "Footprint C5",
+                    "pos": {
+                        "x": 120.2691,
+                        "y": 81.9466
+                    },
+                    "uuid": "63a95af1-b544-457a-a638-32b1c197a726"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Connector_PinSocket_2.54mm'",
+            "items": [
+                {
+                    "description": "Footprint J5",
+                    "pos": {
+                        "x": 155.2691,
+                        "y": 100.8666
+                    },
+                    "uuid": "6d0cc374-d591-49a4-bb52-a08d5672d3bf"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Connector_PinHeader_2.54mm'",
+            "items": [
+                {
+                    "description": "Footprint J8",
+                    "pos": {
+                        "x": 121.2691,
+                        "y": 121.9466
+                    },
+                    "uuid": "7793f084-792a-44f3-8105-b4c90ba581d3"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Resistor_THT'",
+            "items": [
+                {
+                    "description": "Footprint R7",
+                    "pos": {
+                        "x": 110.7191,
+                        "y": 114.0266
+                    },
+                    "uuid": "7c3ebaeb-b33f-46a1-9969-fb5e606e435c"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'MountingHole'",
+            "items": [
+                {
+                    "description": "Footprint H1",
+                    "pos": {
+                        "x": 104.9401,
+                        "y": 79.8576
+                    },
+                    "uuid": "8754c2a3-fb6b-4a68-a231-66e097e757c2"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Connector_PinHeader_2.54mm'",
+            "items": [
+                {
+                    "description": "Footprint J10",
+                    "pos": {
+                        "x": 132.7691,
+                        "y": 121.9466
+                    },
+                    "uuid": "8f9b32e9-652f-45af-bd4b-6567f8fbcf4d"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'FRDM-MCXA153__Shield_Template.PcbLib'",
+            "items": [
+                {
+                    "description": "Footprint J2",
+                    "pos": {
+                        "x": 141.8971,
+                        "y": 82.1436
+                    },
+                    "uuid": "950146b5-b604-4e35-8f55-eda7e6f13d12"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'MountingHole'",
+            "items": [
+                {
+                    "description": "Footprint H2",
+                    "pos": {
+                        "x": 191.9351,
+                        "y": 79.8576
+                    },
+                    "uuid": "9fc4d039-593f-4341-8609-359fbb4afb14"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Wavenumber'",
+            "items": [
+                {
+                    "description": "Footprint J4",
+                    "pos": {
+                        "x": 168.8221,
+                        "y": 127.8636
+                    },
+                    "uuid": "b335acb2-7f32-423e-a379-2cf85f98e7d5"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Connector_PinHeader_2.54mm'",
+            "items": [
+                {
+                    "description": "Footprint J9",
+                    "pos": {
+                        "x": 127.2691,
+                        "y": 121.9466
+                    },
+                    "uuid": "b5e68594-23b0-4f34-ac0a-4f524ff24124"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Capacitor_THT'",
+            "items": [
+                {
+                    "description": "Footprint C3",
+                    "pos": {
+                        "x": 134.2691,
+                        "y": 107.4466
+                    },
+                    "uuid": "ba48b1c5-151f-440f-9677-43763640c4f4"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Wavenumber'",
+            "items": [
+                {
+                    "description": "Footprint J3",
+                    "pos": {
+                        "x": 148.5011,
+                        "y": 127.8636
+                    },
+                    "uuid": "bb3181bd-0d13-4a54-95f3-e6e875b61569"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Package_TO_SOT_THT'",
+            "items": [
+                {
+                    "description": "Footprint Q1",
+                    "pos": {
+                        "x": 120.4991,
+                        "y": 105.8066
+                    },
+                    "uuid": "bd387958-e129-4bb6-8753-7c43eb456724"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Resistor_THT'",
+            "items": [
+                {
+                    "description": "Footprint R2",
+                    "pos": {
+                        "x": 115.6091,
+                        "y": 97.4466
+                    },
+                    "uuid": "c019c0c6-f692-4e8b-90ba-acfb81d28fc0"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'MountingHole'",
+            "items": [
+                {
+                    "description": "Footprint H3",
+                    "pos": {
+                        "x": 104.9401,
+                        "y": 129.6416
+                    },
+                    "uuid": "ca05bd7e-0c32-4109-9192-338f084d4716"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Diode_THT'",
+            "items": [
+                {
+                    "description": "Footprint D4",
+                    "pos": {
+                        "x": 128.2691,
+                        "y": 111.7566
+                    },
+                    "uuid": "ce3161f1-660e-4765-bcdc-cb2eac68c5ed"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Wavenumber'",
+            "items": [
+                {
+                    "description": "Footprint J1",
+                    "pos": {
+                        "x": 166.2711,
+                        "y": 82.1186
+                    },
+                    "uuid": "d364502e-b9d0-44cb-a4a4-13c69000625d"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Connector_PinHeader_2.54mm'",
+            "items": [
+                {
+                    "description": "Footprint J15",
+                    "pos": {
+                        "x": 106.7691,
+                        "y": 87.4466
+                    },
+                    "uuid": "d6e3dc18-b3b1-4b2e-9a96-b3d012aa3956"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Resistor_THT'",
+            "items": [
+                {
+                    "description": "Footprint R4",
+                    "pos": {
+                        "x": 166.6891,
+                        "y": 120.4466
+                    },
+                    "uuid": "d80c70c9-34cf-40c3-acd7-a47c5dbe2870"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'LED_THT'",
+            "items": [
+                {
+                    "description": "Footprint D3",
+                    "pos": {
+                        "x": 185.2291,
+                        "y": 107.4466
+                    },
+                    "uuid": "dd49f50a-19b4-46f4-b2dc-79d775e926f2"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Capacitor_THT'",
+            "items": [
+                {
+                    "description": "Footprint C1",
+                    "pos": {
+                        "x": 170.2691,
+                        "y": 107.9466
+                    },
+                    "uuid": "de6cf185-83ad-4a18-8d5a-d4918601bb1c"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Capacitor_THT'",
+            "items": [
+                {
+                    "description": "Footprint C2",
+                    "pos": {
+                        "x": 136.2691,
+                        "y": 97.4466
+                    },
+                    "uuid": "e5161af6-372a-41cb-a428-8a65f15807a5"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Connector_PinHeader_2.54mm'",
+            "items": [
+                {
+                    "description": "Footprint J14",
+                    "pos": {
+                        "x": 153.2691,
+                        "y": 88.9466
+                    },
+                    "uuid": "e8cadcd7-1fa7-4976-8cef-8e83e9cd4594"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Resistor_THT'",
+            "items": [
+                {
+                    "description": "Footprint R3",
+                    "pos": {
+                        "x": 166.2691,
+                        "y": 115.4466
+                    },
+                    "uuid": "fa78e4fd-7304-4c13-8a27-c01ced39b888"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Diode_THT'",
+            "items": [
+                {
+                    "description": "Footprint D2",
+                    "pos": {
+                        "x": 181.2691,
+                        "y": 114.0666
+                    },
+                    "uuid": "fe89a787-0a7f-42b8-84a9-537f61ea84ae"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        }
+    ]
+}

@@ -1,0 +1,1226 @@
+{
+  "source": "FRDM-MCXA153__Shield_Template.kicad_pcb",
+  "sha256": "20ead2868d1ae7ec99ae1c5c792e82768e1d6b1b3bea25a9fb3a89998eb83de6",
+  "copper_layers": 2,
+  "thickness_mm": 1.6,
+  "footprint_count": 38,
+  "track_segments": 204,
+  "vias": 4,
+  "named_nets": 71,
+  "copper_zones": 1,
+  "rule_areas": 16,
+  "outline_bbox_mm": [
+    102.7561,
+    77.6736,
+    91.49,
+    54.66
+  ],
+  "footprints": [
+    {
+      "reference": "C1",
+      "value": "100nF",
+      "footprint": "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P2.50mm",
+      "x_mm": 170.2691,
+      "y_mm": 107.9466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "/P1-10{slash}ADC0-A8",
+          "x_mm": 170.2691,
+          "y_mm": 107.9466
+        },
+        {
+          "number": "2",
+          "net": "GND",
+          "x_mm": 172.7691,
+          "y_mm": 107.9466
+        }
+      ]
+    },
+    {
+      "reference": "C2",
+      "value": "220 \u00b5F / 16V",
+      "footprint": "Capacitor_THT:CP_Radial_D6.3mm_P2.50mm",
+      "x_mm": 136.2691,
+      "y_mm": 97.4466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "SYS-5V",
+          "x_mm": 136.2691,
+          "y_mm": 97.4466
+        },
+        {
+          "number": "2",
+          "net": "GND",
+          "x_mm": 138.7691,
+          "y_mm": 97.4466
+        }
+      ]
+    },
+    {
+      "reference": "C3",
+      "value": "100nF",
+      "footprint": "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P2.50mm",
+      "x_mm": 134.2691,
+      "y_mm": 107.4466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "GND",
+          "x_mm": 134.2691,
+          "y_mm": 107.4466
+        },
+        {
+          "number": "2",
+          "net": "SYS-5V",
+          "x_mm": 134.2691,
+          "y_mm": 104.9466
+        }
+      ]
+    },
+    {
+      "reference": "C4",
+      "value": "100nF",
+      "footprint": "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P2.50mm",
+      "x_mm": 164.7691,
+      "y_mm": 100.4466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "GND",
+          "x_mm": 164.7691,
+          "y_mm": 100.4466
+        },
+        {
+          "number": "2",
+          "net": "LDO-3V3",
+          "x_mm": 167.2691,
+          "y_mm": 100.4466
+        }
+      ]
+    },
+    {
+      "reference": "C5",
+      "value": "100nF",
+      "footprint": "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P2.50mm",
+      "x_mm": 120.2691,
+      "y_mm": 81.9466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "GND",
+          "x_mm": 120.2691,
+          "y_mm": 81.9466
+        },
+        {
+          "number": "2",
+          "net": "LDO-3V3",
+          "x_mm": 122.7691,
+          "y_mm": 81.9466
+        }
+      ]
+    },
+    {
+      "reference": "D1",
+      "value": "1N5819",
+      "footprint": "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal",
+      "x_mm": 146.2691,
+      "y_mm": 100.4466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "SYS-5V",
+          "x_mm": 146.2691,
+          "y_mm": 100.4466
+        },
+        {
+          "number": "2",
+          "net": "Net-(D1-A)",
+          "x_mm": 146.2691,
+          "y_mm": 110.6066
+        }
+      ]
+    },
+    {
+      "reference": "D2",
+      "value": "1N5819",
+      "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+      "x_mm": 181.2691,
+      "y_mm": 114.0666,
+      "pads": [
+        {
+          "number": "1",
+          "net": "LDO-3V3",
+          "x_mm": 181.2691,
+          "y_mm": 114.0666
+        },
+        {
+          "number": "2",
+          "net": "/P1-10{slash}ADC0-A8",
+          "x_mm": 181.2691,
+          "y_mm": 106.4466
+        }
+      ]
+    },
+    {
+      "reference": "D3",
+      "value": "LED",
+      "footprint": "LED_THT:LED_D3.0mm",
+      "x_mm": 185.2291,
+      "y_mm": 107.4466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "GND",
+          "x_mm": 185.2291,
+          "y_mm": 107.4466
+        },
+        {
+          "number": "2",
+          "net": "Net-(D3-A)",
+          "x_mm": 187.7691,
+          "y_mm": 107.4466
+        }
+      ]
+    },
+    {
+      "reference": "D4",
+      "value": "1N4148",
+      "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+      "x_mm": 128.2691,
+      "y_mm": 111.7566,
+      "pads": [
+        {
+          "number": "1",
+          "net": "SYS-5V",
+          "x_mm": 128.2691,
+          "y_mm": 111.7566
+        },
+        {
+          "number": "2",
+          "net": "Net-(D4-A)",
+          "x_mm": 128.2691,
+          "y_mm": 104.1366
+        }
+      ]
+    },
+    {
+      "reference": "H1",
+      "value": "Mechanical_MountingHole",
+      "footprint": "MountingHole:MountingHole_3.2mm_M3",
+      "x_mm": 104.9401,
+      "y_mm": 79.8576,
+      "pads": [
+        {
+          "number": "",
+          "net": "",
+          "x_mm": 104.9401,
+          "y_mm": 79.8576
+        }
+      ]
+    },
+    {
+      "reference": "H2",
+      "value": "Mechanical_MountingHole",
+      "footprint": "MountingHole:MountingHole_3.2mm_M3",
+      "x_mm": 191.9351,
+      "y_mm": 79.8576,
+      "pads": [
+        {
+          "number": "",
+          "net": "",
+          "x_mm": 191.9351,
+          "y_mm": 79.8576
+        }
+      ]
+    },
+    {
+      "reference": "H3",
+      "value": "Mechanical_MountingHole",
+      "footprint": "MountingHole:MountingHole_3.2mm_M3",
+      "x_mm": 104.9401,
+      "y_mm": 129.6416,
+      "pads": [
+        {
+          "number": "",
+          "net": "",
+          "x_mm": 104.9401,
+          "y_mm": 129.6416
+        }
+      ]
+    },
+    {
+      "reference": "H4",
+      "value": "Mechanical_MountingHole",
+      "footprint": "MountingHole:MountingHole_3.2mm_M3",
+      "x_mm": 191.9351,
+      "y_mm": 129.6416,
+      "pads": [
+        {
+          "number": "",
+          "net": "",
+          "x_mm": 191.9351,
+          "y_mm": 129.6416
+        }
+      ]
+    },
+    {
+      "reference": "J1",
+      "value": "SSQ-108-03-T-D",
+      "footprint": "Wavenumber:SSQ-108-03-T-D",
+      "x_mm": 166.2711,
+      "y_mm": 82.1186,
+      "pads": [
+        {
+          "number": "1",
+          "net": "/P1-7{slash}GPIO",
+          "x_mm": 175.1611,
+          "y_mm": 83.3886
+        },
+        {
+          "number": "2",
+          "net": "/P1-4{slash}UART2-RXD",
+          "x_mm": 175.1611,
+          "y_mm": 80.8486
+        },
+        {
+          "number": "3",
+          "net": "/P1-6{slash}TRIG2",
+          "x_mm": 172.6211,
+          "y_mm": 83.3886
+        },
+        {
+          "number": "4",
+          "net": "/P1-5{slash}UART2-TXD",
+          "x_mm": 172.6211,
+          "y_mm": 80.8486
+        },
+        {
+          "number": "5",
+          "net": "unconnected-(J1-Pin_5-Pad5)",
+          "x_mm": 170.0811,
+          "y_mm": 83.3886
+        },
+        {
+          "number": "6",
+          "net": "/P2-4{slash}GPIO",
+          "x_mm": 170.0811,
+          "y_mm": 80.8486
+        },
+        {
+          "number": "7",
+          "net": "unconnected-(J1-Pin_7-Pad7)",
+          "x_mm": 167.5411,
+          "y_mm": 83.3886
+        },
+        {
+          "number": "8",
+          "net": "/P3-0{slash}PWM0-A0",
+          "x_mm": 167.5411,
+          "y_mm": 80.8486
+        },
+        {
+          "number": "9",
+          "net": "unconnected-(J1-Pin_9-Pad9)",
+          "x_mm": 165.0011,
+          "y_mm": 83.3886
+        },
+        {
+          "number": "10",
+          "net": "/P2-5{slash}GPIO",
+          "x_mm": 165.0011,
+          "y_mm": 80.8486
+        },
+        {
+          "number": "11",
+          "net": "unconnected-(J1-Pin_11-Pad11)",
+          "x_mm": 162.4611,
+          "y_mm": 83.3886
+        },
+        {
+          "number": "12",
+          "net": "/P3-12{slash}PWM0-X2",
+          "x_mm": 162.4611,
+          "y_mm": 80.8486
+        },
+        {
+          "number": "13",
+          "net": "unconnected-(J1-Pin_13-Pad13)",
+          "x_mm": 159.9211,
+          "y_mm": 83.3886
+        },
+        {
+          "number": "14",
+          "net": "/P3-13{slash}PWM0-X1",
+          "x_mm": 159.9211,
+          "y_mm": 80.8486
+        },
+        {
+          "number": "15",
+          "net": "unconnected-(J1-Pin_15-Pad15)",
+          "x_mm": 157.3811,
+          "y_mm": 83.3886
+        },
+        {
+          "number": "16",
+          "net": "/P3-1{slash}GPIO",
+          "x_mm": 157.3811,
+          "y_mm": 80.8486
+        }
+      ]
+    },
+    {
+      "reference": "J2",
+      "value": "SSQ-110-03-T-D",
+      "footprint": "FRDM-MCXA153__Shield_Template.PcbLib:SSQ-110-03-T-D",
+      "x_mm": 141.8971,
+      "y_mm": 82.1436,
+      "pads": [
+        {
+          "number": "1",
+          "net": "/P1-4{slash}ADC0-A20",
+          "x_mm": 153.3271,
+          "y_mm": 83.4136
+        },
+        {
+          "number": "2",
+          "net": "/P3-15{slash}GPIO",
+          "x_mm": 153.3271,
+          "y_mm": 80.8736
+        },
+        {
+          "number": "3",
+          "net": "/P1-5{slash}ADC0-A21",
+          "x_mm": 150.7871,
+          "y_mm": 83.4136
+        },
+        {
+          "number": "4",
+          "net": "/P3-14{slash}PWM0-X2",
+          "x_mm": 150.7871,
+          "y_mm": 80.8736
+        },
+        {
+          "number": "5",
+          "net": "/P2-3{slash}ADC0-A2",
+          "x_mm": 148.2471,
+          "y_mm": 83.4136
+        },
+        {
+          "number": "6",
+          "net": "/P2-6{slash}CSI1",
+          "x_mm": 148.2471,
+          "y_mm": 80.8736
+        },
+        {
+          "number": "7",
+          "net": "/P2-1{slash}ADC0-A1",
+          "x_mm": 145.7071,
+          "y_mm": 83.4136
+        },
+        {
+          "number": "8",
+          "net": "/P2-13{slash}SDO1",
+          "x_mm": 145.7071,
+          "y_mm": 80.8736
+        },
+        {
+          "number": "9",
+          "net": "/P2-2{slash}ADC0-A4",
+          "x_mm": 143.1671,
+          "y_mm": 83.4136
+        },
+        {
+          "number": "10",
+          "net": "/P2-16{slash}SDI1",
+          "x_mm": 143.1671,
+          "y_mm": 80.8736
+        },
+        {
+          "number": "11",
+          "net": "unconnected-(J2-Pin_11-Pad11)",
+          "x_mm": 140.6271,
+          "y_mm": 83.4136
+        },
+        {
+          "number": "12",
+          "net": "/P2-12{slash}SCK1",
+          "x_mm": 140.6271,
+          "y_mm": 80.8736
+        },
+        {
+          "number": "13",
+          "net": "unconnected-(J2-Pin_13-Pad13)",
+          "x_mm": 138.0871,
+          "y_mm": 83.4136
+        },
+        {
+          "number": "14",
+          "net": "GND",
+          "x_mm": 138.0871,
+          "y_mm": 80.8736
+        },
+        {
+          "number": "15",
+          "net": "unconnected-(J2-Pin_15-Pad15)",
+          "x_mm": 135.5471,
+          "y_mm": 83.4136
+        },
+        {
+          "number": "16",
+          "net": "VDDA_MCU",
+          "x_mm": 135.5471,
+          "y_mm": 80.8736
+        },
+        {
+          "number": "17",
+          "net": "unconnected-(J2-Pin_17-Pad17)",
+          "x_mm": 133.0071,
+          "y_mm": 83.4136
+        },
+        {
+          "number": "18",
+          "net": "/P1-8{slash}SDA0",
+          "x_mm": 133.0071,
+          "y_mm": 80.8736
+        },
+        {
+          "number": "19",
+          "net": "unconnected-(J2-Pin_19-Pad19)",
+          "x_mm": 130.4671,
+          "y_mm": 83.4136
+        },
+        {
+          "number": "20",
+          "net": "/P1-9{slash}SCL0",
+          "x_mm": 130.4671,
+          "y_mm": 80.8736
+        }
+      ]
+    },
+    {
+      "reference": "J3",
+      "value": "SSQ-108-03-T-D",
+      "footprint": "Wavenumber:SSQ-108-03-T-D",
+      "x_mm": 148.5011,
+      "y_mm": 127.8636,
+      "pads": [
+        {
+          "number": "1",
+          "net": "/P2-7{slash}TRIG10",
+          "x_mm": 139.6111,
+          "y_mm": 126.5936
+        },
+        {
+          "number": "2",
+          "net": "unconnected-(J3-Pin_2-Pad2)",
+          "x_mm": 139.6111,
+          "y_mm": 129.1336
+        },
+        {
+          "number": "3",
+          "net": "/P3-31{slash}TRIG5",
+          "x_mm": 142.1511,
+          "y_mm": 126.5936
+        },
+        {
+          "number": "4",
+          "net": "VDD-BOARD",
+          "x_mm": 142.1511,
+          "y_mm": 129.1336
+        },
+        {
+          "number": "5",
+          "net": "/P3-11{slash}PWM0-B2",
+          "x_mm": 144.6911,
+          "y_mm": 126.5936
+        },
+        {
+          "number": "6",
+          "net": "/MCU-RESETn",
+          "x_mm": 144.6911,
+          "y_mm": 129.1336
+        },
+        {
+          "number": "7",
+          "net": "/P3-10{slash}PWM0-A2",
+          "x_mm": 147.2311,
+          "y_mm": 126.5936
+        },
+        {
+          "number": "8",
+          "net": "LDO-3V3",
+          "x_mm": 147.2311,
+          "y_mm": 129.1336
+        },
+        {
+          "number": "9",
+          "net": "/P3-9{slash}PWM0-B1",
+          "x_mm": 149.7711,
+          "y_mm": 126.5936
+        },
+        {
+          "number": "10",
+          "net": "SYS-5V",
+          "x_mm": 149.7711,
+          "y_mm": 129.1336
+        },
+        {
+          "number": "11",
+          "net": "/P3-8{slash}PWM0-A1",
+          "x_mm": 152.3111,
+          "y_mm": 126.5936
+        },
+        {
+          "number": "12",
+          "net": "GND",
+          "x_mm": 152.3111,
+          "y_mm": 129.1336
+        },
+        {
+          "number": "13",
+          "net": "/P3-7{slash}PWM0-B0",
+          "x_mm": 154.8511,
+          "y_mm": 126.5936
+        },
+        {
+          "number": "14",
+          "net": "GND",
+          "x_mm": 154.8511,
+          "y_mm": 129.1336
+        },
+        {
+          "number": "15",
+          "net": "/P3-6{slash}PWM0-A0",
+          "x_mm": 157.3911,
+          "y_mm": 126.5936
+        },
+        {
+          "number": "16",
+          "net": "5v-9v",
+          "x_mm": 157.3911,
+          "y_mm": 129.1336
+        }
+      ]
+    },
+    {
+      "reference": "J4",
+      "value": "SSQ-106-03-T-D",
+      "footprint": "Wavenumber:SSQ-106-03-T-D",
+      "x_mm": 168.8221,
+      "y_mm": 127.8636,
+      "pads": [
+        {
+          "number": "1",
+          "net": "unconnected-(J4-Pin_1-Pad1)",
+          "x_mm": 162.4721,
+          "y_mm": 126.5936
+        },
+        {
+          "number": "2",
+          "net": "/P1-10{slash}ADC0-A8",
+          "x_mm": 162.4721,
+          "y_mm": 129.1336
+        },
+        {
+          "number": "3",
+          "net": "unconnected-(J4-Pin_3-Pad3)",
+          "x_mm": 165.0121,
+          "y_mm": 126.5936
+        },
+        {
+          "number": "4",
+          "net": "/P1-12{slash}ADC0-A10",
+          "x_mm": 165.0121,
+          "y_mm": 129.1336
+        },
+        {
+          "number": "5",
+          "net": "unconnected-(J4-Pin_5-Pad5)",
+          "x_mm": 167.5521,
+          "y_mm": 126.5936
+        },
+        {
+          "number": "6",
+          "net": "/P1-13{slash}ADC0-A11",
+          "x_mm": 167.5521,
+          "y_mm": 129.1336
+        },
+        {
+          "number": "7",
+          "net": "unconnected-(J4-Pin_7-Pad7)",
+          "x_mm": 170.0921,
+          "y_mm": 126.5936
+        },
+        {
+          "number": "8",
+          "net": "/P2-0{slash}ADC0-A0",
+          "x_mm": 170.0921,
+          "y_mm": 129.1336
+        },
+        {
+          "number": "9",
+          "net": "/P1-11{slash}GPIO",
+          "x_mm": 172.6321,
+          "y_mm": 126.5936
+        },
+        {
+          "number": "10",
+          "net": "/P3-31{slash}ADC0-A12",
+          "x_mm": 172.6321,
+          "y_mm": 129.1336
+        },
+        {
+          "number": "11",
+          "net": "/P3-29{slash}GPIO",
+          "x_mm": 175.1721,
+          "y_mm": 126.5936
+        },
+        {
+          "number": "12",
+          "net": "/P3-30{slash}ADC0-A13",
+          "x_mm": 175.1721,
+          "y_mm": 129.1336
+        }
+      ]
+    },
+    {
+      "reference": "J5",
+      "value": "IMU_ICM42688P",
+      "footprint": "Connector_PinSocket_2.54mm:PinSocket_1x07_P2.54mm_Vertical",
+      "x_mm": 155.2691,
+      "y_mm": 100.8666,
+      "pads": [
+        {
+          "number": "1",
+          "net": "LDO-3V3",
+          "x_mm": 155.2691,
+          "y_mm": 100.8666
+        },
+        {
+          "number": "2",
+          "net": "GND",
+          "x_mm": 155.2691,
+          "y_mm": 103.4066
+        },
+        {
+          "number": "3",
+          "net": "/P2-12{slash}SCK1",
+          "x_mm": 155.2691,
+          "y_mm": 105.9466
+        },
+        {
+          "number": "4",
+          "net": "/P2-13{slash}SDO1",
+          "x_mm": 155.2691,
+          "y_mm": 108.4866
+        },
+        {
+          "number": "5",
+          "net": "/P2-16{slash}SDI1",
+          "x_mm": 155.2691,
+          "y_mm": 111.0266
+        },
+        {
+          "number": "6",
+          "net": "/P2-6{slash}CSI1",
+          "x_mm": 155.2691,
+          "y_mm": 113.5666
+        },
+        {
+          "number": "7",
+          "net": "/P2-5{slash}GPIO",
+          "x_mm": 155.2691,
+          "y_mm": 116.1066
+        }
+      ]
+    },
+    {
+      "reference": "J6",
+      "value": "BARO_BMP388",
+      "footprint": "Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical",
+      "x_mm": 129.7691,
+      "y_mm": 89.8666,
+      "pads": [
+        {
+          "number": "1",
+          "net": "LDO-3V3",
+          "x_mm": 129.7691,
+          "y_mm": 89.8666
+        },
+        {
+          "number": "2",
+          "net": "GND",
+          "x_mm": 129.7691,
+          "y_mm": 92.4066
+        },
+        {
+          "number": "3",
+          "net": "/P1-8{slash}SDA0",
+          "x_mm": 129.7691,
+          "y_mm": 94.9466
+        },
+        {
+          "number": "4",
+          "net": "/P1-9{slash}SCL0",
+          "x_mm": 129.7691,
+          "y_mm": 97.4866
+        }
+      ]
+    },
+    {
+      "reference": "J7",
+      "value": "ESC_M1",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
+      "x_mm": 115.7691,
+      "y_mm": 121.9466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "/P3-8{slash}PWM0-A1",
+          "x_mm": 115.7691,
+          "y_mm": 121.9466
+        },
+        {
+          "number": "2",
+          "net": "unconnected-(J7-Pin_2-Pad2)",
+          "x_mm": 115.7691,
+          "y_mm": 124.4866
+        },
+        {
+          "number": "3",
+          "net": "GND",
+          "x_mm": 115.7691,
+          "y_mm": 127.0266
+        }
+      ]
+    },
+    {
+      "reference": "J8",
+      "value": "ESC_M2",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
+      "x_mm": 121.2691,
+      "y_mm": 121.9466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "/P3-9{slash}PWM0-B1",
+          "x_mm": 121.2691,
+          "y_mm": 121.9466
+        },
+        {
+          "number": "2",
+          "net": "unconnected-(J8-Pin_2-Pad2)",
+          "x_mm": 121.2691,
+          "y_mm": 124.4866
+        },
+        {
+          "number": "3",
+          "net": "GND",
+          "x_mm": 121.2691,
+          "y_mm": 127.0266
+        }
+      ]
+    },
+    {
+      "reference": "J9",
+      "value": "ESC_M3",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
+      "x_mm": 127.2691,
+      "y_mm": 121.9466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "/P3-10{slash}PWM0-A2",
+          "x_mm": 127.2691,
+          "y_mm": 121.9466
+        },
+        {
+          "number": "2",
+          "net": "unconnected-(J9-Pin_2-Pad2)",
+          "x_mm": 127.2691,
+          "y_mm": 124.4866
+        },
+        {
+          "number": "3",
+          "net": "GND",
+          "x_mm": 127.2691,
+          "y_mm": 127.0266
+        }
+      ]
+    },
+    {
+      "reference": "J10",
+      "value": "ESC_M4",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
+      "x_mm": 132.7691,
+      "y_mm": 121.9466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "/P3-11{slash}PWM0-B2",
+          "x_mm": 132.7691,
+          "y_mm": 121.9466
+        },
+        {
+          "number": "2",
+          "net": "unconnected-(J10-Pin_2-Pad2)",
+          "x_mm": 132.7691,
+          "y_mm": 124.4866
+        },
+        {
+          "number": "3",
+          "net": "GND",
+          "x_mm": 132.7691,
+          "y_mm": 127.0266
+        }
+      ]
+    },
+    {
+      "reference": "J11",
+      "value": "RX_ELRS",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
+      "x_mm": 175.7691,
+      "y_mm": 90.8266,
+      "pads": [
+        {
+          "number": "1",
+          "net": "SYS-5V",
+          "x_mm": 175.7691,
+          "y_mm": 90.8266
+        },
+        {
+          "number": "2",
+          "net": "GND",
+          "x_mm": 175.7691,
+          "y_mm": 93.3666
+        },
+        {
+          "number": "3",
+          "net": "/P1-4{slash}UART2-RXD",
+          "x_mm": 175.7691,
+          "y_mm": 95.9066
+        },
+        {
+          "number": "4",
+          "net": "/P1-5{slash}UART2-TXD",
+          "x_mm": 175.7691,
+          "y_mm": 98.4466
+        }
+      ]
+    },
+    {
+      "reference": "J12",
+      "value": "PWR_UBEC_5V",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+      "x_mm": 139.2691,
+      "y_mm": 108.4466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "Net-(D1-A)",
+          "x_mm": 139.2691,
+          "y_mm": 108.4466
+        },
+        {
+          "number": "2",
+          "net": "GND",
+          "x_mm": 139.2691,
+          "y_mm": 110.9866
+        }
+      ]
+    },
+    {
+      "reference": "J13",
+      "value": "VBAT_SENSE",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+      "x_mm": 184.7691,
+      "y_mm": 117.4466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "Net-(J13-Pin_1)",
+          "x_mm": 184.7691,
+          "y_mm": 117.4466
+        },
+        {
+          "number": "2",
+          "net": "GND",
+          "x_mm": 184.7691,
+          "y_mm": 119.9866
+        }
+      ]
+    },
+    {
+      "reference": "J14",
+      "value": "ARM_SWITCH",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+      "x_mm": 153.2691,
+      "y_mm": 88.9466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "LDO-3V3",
+          "x_mm": 153.2691,
+          "y_mm": 88.9466
+        },
+        {
+          "number": "2",
+          "net": "/P3-15{slash}GPIO",
+          "x_mm": 153.2691,
+          "y_mm": 91.4866
+        }
+      ]
+    },
+    {
+      "reference": "J15",
+      "value": "Conn_01x04",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
+      "x_mm": 106.7691,
+      "y_mm": 87.4466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "LDO-3V3",
+          "x_mm": 106.7691,
+          "y_mm": 87.4466
+        },
+        {
+          "number": "2",
+          "net": "GND",
+          "x_mm": 106.7691,
+          "y_mm": 89.9866
+        },
+        {
+          "number": "3",
+          "net": "/P1-8{slash}SDA0",
+          "x_mm": 106.7691,
+          "y_mm": 92.5266
+        },
+        {
+          "number": "4",
+          "net": "/P1-9{slash}SCL0",
+          "x_mm": 106.7691,
+          "y_mm": 95.0666
+        }
+      ]
+    },
+    {
+      "reference": "J16",
+      "value": "Conn_01x02_Pin",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+      "x_mm": 109.7691,
+      "y_mm": 117.9466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "SYS-5V",
+          "x_mm": 109.7691,
+          "y_mm": 117.9466
+        },
+        {
+          "number": "2",
+          "net": "Net-(D4-A)",
+          "x_mm": 107.2291,
+          "y_mm": 117.9466
+        }
+      ]
+    },
+    {
+      "reference": "Q1",
+      "value": "PN2222A",
+      "footprint": "Package_TO_SOT_THT:TO-92_Inline",
+      "x_mm": 120.4991,
+      "y_mm": 105.8066,
+      "pads": [
+        {
+          "number": "1",
+          "net": "GND",
+          "x_mm": 120.4991,
+          "y_mm": 105.8066
+        },
+        {
+          "number": "2",
+          "net": "Net-(Q1-B)",
+          "x_mm": 121.7691,
+          "y_mm": 105.8066
+        },
+        {
+          "number": "3",
+          "net": "Net-(D4-A)",
+          "x_mm": 123.0391,
+          "y_mm": 105.8066
+        }
+      ]
+    },
+    {
+      "reference": "R1",
+      "value": "4.7k",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "x_mm": 115.6091,
+      "y_mm": 89.9466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "LDO-3V3",
+          "x_mm": 115.6091,
+          "y_mm": 89.9466
+        },
+        {
+          "number": "2",
+          "net": "/P1-8{slash}SDA0",
+          "x_mm": 125.7691,
+          "y_mm": 89.9466
+        }
+      ]
+    },
+    {
+      "reference": "R2",
+      "value": "4.7k",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "x_mm": 115.6091,
+      "y_mm": 97.4466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "LDO-3V3",
+          "x_mm": 115.6091,
+          "y_mm": 97.4466
+        },
+        {
+          "number": "2",
+          "net": "/P1-9{slash}SCL0",
+          "x_mm": 125.7691,
+          "y_mm": 97.4466
+        }
+      ]
+    },
+    {
+      "reference": "R3",
+      "value": "100k",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "x_mm": 166.2691,
+      "y_mm": 115.4466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "/P1-10{slash}ADC0-A8",
+          "x_mm": 166.2691,
+          "y_mm": 115.4466
+        },
+        {
+          "number": "2",
+          "net": "Net-(J13-Pin_1)",
+          "x_mm": 176.4291,
+          "y_mm": 115.4466
+        }
+      ]
+    },
+    {
+      "reference": "R4",
+      "value": "20k",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "x_mm": 166.6891,
+      "y_mm": 120.4466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "/P1-10{slash}ADC0-A8",
+          "x_mm": 166.6891,
+          "y_mm": 120.4466
+        },
+        {
+          "number": "2",
+          "net": "GND",
+          "x_mm": 176.8491,
+          "y_mm": 120.4466
+        }
+      ]
+    },
+    {
+      "reference": "R5",
+      "value": "10k",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "x_mm": 139.1091,
+      "y_mm": 88.4466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "/P3-15{slash}GPIO",
+          "x_mm": 139.1091,
+          "y_mm": 88.4466
+        },
+        {
+          "number": "2",
+          "net": "GND",
+          "x_mm": 149.2691,
+          "y_mm": 88.4466
+        }
+      ]
+    },
+    {
+      "reference": "R6",
+      "value": "1k",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "x_mm": 191.3491,
+      "y_mm": 99.9466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "Net-(D3-A)",
+          "x_mm": 191.3491,
+          "y_mm": 99.9466
+        },
+        {
+          "number": "2",
+          "net": "SYS-5V",
+          "x_mm": 181.1891,
+          "y_mm": 99.9466
+        }
+      ]
+    },
+    {
+      "reference": "R7",
+      "value": "1k",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "x_mm": 110.7191,
+      "y_mm": 114.0266,
+      "pads": [
+        {
+          "number": "1",
+          "net": "/P2-4{slash}GPIO",
+          "x_mm": 110.7191,
+          "y_mm": 114.0266
+        },
+        {
+          "number": "2",
+          "net": "Net-(Q1-B)",
+          "x_mm": 110.7191,
+          "y_mm": 103.8666
+        }
+      ]
+    },
+    {
+      "reference": "R8",
+      "value": "10k",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "x_mm": 115.7691,
+      "y_mm": 111.4466,
+      "pads": [
+        {
+          "number": "1",
+          "net": "GND",
+          "x_mm": 115.7691,
+          "y_mm": 111.4466
+        },
+        {
+          "number": "2",
+          "net": "Net-(Q1-B)",
+          "x_mm": 115.7691,
+          "y_mm": 101.2866
+        }
+      ]
+    }
+  ]
+}

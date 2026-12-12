@@ -1,0 +1,2341 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-12T13:16:03",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning"
+    ],
+    "kicad_version": "10.0.8",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/72dc7efd-151a-4c86-94eb-562a1b3b40a4",
+            "violations": [
+                {
+                    "description": "The current configuration does not include the footprint library 'MountingHole'",
+                    "items": [
+                        {
+                            "description": "Symbol H3 [root_0_Mechanical_MountingHole]",
+                            "pos": {
+                                "x": 14.876,
+                                "y": 265.699
+                            },
+                            "uuid": "d9662e3f-9582-4889-8fbc-18526f524ad9"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'FRDM-MCXA153__Shield_Template-altium-import'",
+                    "items": [
+                        {
+                            "description": "Symbol H3 [root_0_Mechanical_MountingHole]",
+                            "pos": {
+                                "x": 14.876,
+                                "y": 265.699
+                            },
+                            "uuid": "d9662e3f-9582-4889-8fbc-18526f524ad9"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'MountingHole'",
+                    "items": [
+                        {
+                            "description": "Symbol H1 [root_0_Mechanical_MountingHole]",
+                            "pos": {
+                                "x": 15.24,
+                                "y": 256.54
+                            },
+                            "uuid": "957e4931-036d-4952-8e65-e3bc61671237"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'FRDM-MCXA153__Shield_Template-altium-import'",
+                    "items": [
+                        {
+                            "description": "Symbol H1 [root_0_Mechanical_MountingHole]",
+                            "pos": {
+                                "x": 15.24,
+                                "y": 256.54
+                            },
+                            "uuid": "957e4931-036d-4952-8e65-e3bc61671237"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Resistor_THT'",
+                    "items": [
+                        {
+                            "description": "Symbol R3 [R]",
+                            "pos": {
+                                "x": 30.48,
+                                "y": 149.86
+                            },
+                            "uuid": "755fd416-1b7a-487f-bcf8-d3262cdb49a4"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Device'",
+                    "items": [
+                        {
+                            "description": "Symbol R3 [R]",
+                            "pos": {
+                                "x": 30.48,
+                                "y": 149.86
+                            },
+                            "uuid": "755fd416-1b7a-487f-bcf8-d3262cdb49a4"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Connector_PinHeader_2.54mm'",
+                    "items": [
+                        {
+                            "description": "Symbol J13 [Conn_01x02]",
+                            "pos": {
+                                "x": 35.56,
+                                "y": 166.37
+                            },
+                            "uuid": "853c6e08-5ac1-40e7-8bab-6f5cf0ccb34e"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector_Generic'",
+                    "items": [
+                        {
+                            "description": "Symbol J13 [Conn_01x02]",
+                            "pos": {
+                                "x": 35.56,
+                                "y": 166.37
+                            },
+                            "uuid": "853c6e08-5ac1-40e7-8bab-6f5cf0ccb34e"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'MountingHole'",
+                    "items": [
+                        {
+                            "description": "Symbol H4 [root_0_Mechanical_MountingHole]",
+                            "pos": {
+                                "x": 36.466,
+                                "y": 265.699
+                            },
+                            "uuid": "bea68180-31f7-428e-8d6c-a35e5493b9f5"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'FRDM-MCXA153__Shield_Template-altium-import'",
+                    "items": [
+                        {
+                            "description": "Symbol H4 [root_0_Mechanical_MountingHole]",
+                            "pos": {
+                                "x": 36.466,
+                                "y": 265.699
+                            },
+                            "uuid": "bea68180-31f7-428e-8d6c-a35e5493b9f5"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Capacitor_THT'",
+                    "items": [
+                        {
+                            "description": "Symbol C1 [C]",
+                            "pos": {
+                                "x": 36.83,
+                                "y": 148.59
+                            },
+                            "uuid": "16be4e7c-76ae-43fc-8187-97dfb7cbf27c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Device'",
+                    "items": [
+                        {
+                            "description": "Symbol C1 [C]",
+                            "pos": {
+                                "x": 36.83,
+                                "y": 148.59
+                            },
+                            "uuid": "16be4e7c-76ae-43fc-8187-97dfb7cbf27c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'MountingHole'",
+                    "items": [
+                        {
+                            "description": "Symbol H2 [root_0_Mechanical_MountingHole]",
+                            "pos": {
+                                "x": 36.83,
+                                "y": 256.54
+                            },
+                            "uuid": "7f74fc45-f1e1-4176-a811-ed5db584fc4a"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'FRDM-MCXA153__Shield_Template-altium-import'",
+                    "items": [
+                        {
+                            "description": "Symbol H2 [root_0_Mechanical_MountingHole]",
+                            "pos": {
+                                "x": 36.83,
+                                "y": 256.54
+                            },
+                            "uuid": "7f74fc45-f1e1-4176-a811-ed5db584fc4a"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Resistor_THT'",
+                    "items": [
+                        {
+                            "description": "Symbol R4 [R]",
+                            "pos": {
+                                "x": 49.53,
+                                "y": 148.59
+                            },
+                            "uuid": "21aa4b78-87e6-4893-9d1a-253a28e1207e"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Device'",
+                    "items": [
+                        {
+                            "description": "Symbol R4 [R]",
+                            "pos": {
+                                "x": 49.53,
+                                "y": 148.59
+                            },
+                            "uuid": "21aa4b78-87e6-4893-9d1a-253a28e1207e"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Diode_THT'",
+                    "items": [
+                        {
+                            "description": "Symbol D2 [D_Schottky]",
+                            "pos": {
+                                "x": 55.88,
+                                "y": 129.54
+                            },
+                            "uuid": "c123f11f-db73-4045-8302-2876842ce64c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Device'",
+                    "items": [
+                        {
+                            "description": "Symbol D2 [D_Schottky]",
+                            "pos": {
+                                "x": 55.88,
+                                "y": 129.54
+                            },
+                            "uuid": "c123f11f-db73-4045-8302-2876842ce64c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #FLG01 [PWR_FLAG]",
+                            "pos": {
+                                "x": 73.66,
+                                "y": 113.03
+                            },
+                            "uuid": "b874eacd-261c-458d-b59a-5109e8151e83"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'FRDM-MCXA153__Shield_Template-altium-import'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR01 [5v-9v]",
+                            "pos": {
+                                "x": 73.66,
+                                "y": 123.19
+                            },
+                            "uuid": "b2102cf2-ae60-46ee-b944-dfb97c60fdf0"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #FLG02 [PWR_FLAG]",
+                            "pos": {
+                                "x": 82.55,
+                                "y": 113.03
+                            },
+                            "uuid": "2a37b489-e81a-4c0f-ad02-fc57aa0ae6f8"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'FRDM-MCXA153__Shield_Template-altium-import'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR02 [SYS-5V]",
+                            "pos": {
+                                "x": 82.55,
+                                "y": 123.19
+                            },
+                            "uuid": "15213816-670e-4701-9127-4c88a5ce7906"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "Local and global labels have same name",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR02 Hidden pin  [SYS-5V, Power input, Line]",
+                            "pos": {
+                                "x": 82.55,
+                                "y": 123.19
+                            },
+                            "uuid": "1d5df2b6-d77b-4f3e-b56e-bf5f54de1dbd"
+                        },
+                        {
+                            "description": "Label 'SYS-5V'",
+                            "pos": {
+                                "x": 193.04,
+                                "y": 229.87
+                            },
+                            "uuid": "3d7acc71-4700-4d38-9b97-d79c98bf9d52"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "same_local_global_label"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Connector_PinSocket_2.54mm'",
+                    "items": [
+                        {
+                            "description": "Symbol J5 [Conn_01x07]",
+                            "pos": {
+                                "x": 90.17,
+                                "y": 210.82
+                            },
+                            "uuid": "d1fd7372-8ad0-4f7d-9a28-1bd3f17a701e"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector_Generic'",
+                    "items": [
+                        {
+                            "description": "Symbol J5 [Conn_01x07]",
+                            "pos": {
+                                "x": 90.17,
+                                "y": 210.82
+                            },
+                            "uuid": "d1fd7372-8ad0-4f7d-9a28-1bd3f17a701e"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #FLG03 [PWR_FLAG]",
+                            "pos": {
+                                "x": 95.25,
+                                "y": 113.03
+                            },
+                            "uuid": "f9649ff8-a1ae-483c-8b6a-7848d56cd343"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'FRDM-MCXA153__Shield_Template-altium-import'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR03 [LDO-3V3]",
+                            "pos": {
+                                "x": 95.25,
+                                "y": 123.19
+                            },
+                            "uuid": "8f1df089-42b7-4ebf-af9a-5b6ea4eeaaa5"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "Local and global labels have same name",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR03 Hidden pin  [LDO-3V3, Power input, Line]",
+                            "pos": {
+                                "x": 95.25,
+                                "y": 123.19
+                            },
+                            "uuid": "b1319de3-e79d-4eb9-a587-9053e4b04c3f"
+                        },
+                        {
+                            "description": "Label 'LDO-3V3'",
+                            "pos": {
+                                "x": 113.03,
+                                "y": 224.79
+                            },
+                            "uuid": "29a18385-3b82-4a3d-9feb-00e6c256b7dc"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "same_local_global_label"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Resistor_THT'",
+                    "items": [
+                        {
+                            "description": "Symbol R2 [R]",
+                            "pos": {
+                                "x": 105.41,
+                                "y": 219.71
+                            },
+                            "uuid": "3c8612ed-5e63-488d-b385-98e885608bf6"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Device'",
+                    "items": [
+                        {
+                            "description": "Symbol R2 [R]",
+                            "pos": {
+                                "x": 105.41,
+                                "y": 219.71
+                            },
+                            "uuid": "3c8612ed-5e63-488d-b385-98e885608bf6"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #FLG04 [PWR_FLAG]",
+                            "pos": {
+                                "x": 109.22,
+                                "y": 113.03
+                            },
+                            "uuid": "51584ea3-a78c-4aac-9eeb-dc4eb5d87321"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'FRDM-MCXA153__Shield_Template-altium-import'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR04 [VDD-BOARD]",
+                            "pos": {
+                                "x": 109.22,
+                                "y": 123.19
+                            },
+                            "uuid": "d0391ebf-e235-4ebd-8919-bbe579cbb781"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'FRDM-MCXA153__Shield_Template-altium-import'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR05 [GND]",
+                            "pos": {
+                                "x": 109.22,
+                                "y": 140.97
+                            },
+                            "uuid": "e3a61138-1dab-432b-a841-4804b010105c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "Local and global labels have same name",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR05 Hidden pin  [GND, Power input, Line]",
+                            "pos": {
+                                "x": 109.22,
+                                "y": 140.97
+                            },
+                            "uuid": "635c022c-45d4-4ee5-bf4d-43463e63edd3"
+                        },
+                        {
+                            "description": "Label 'GND'",
+                            "pos": {
+                                "x": 295.91,
+                                "y": 223.52
+                            },
+                            "uuid": "28dfac9c-b75f-46bc-806d-ab6e5576a387"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "same_local_global_label"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 22.86 mm",
+                            "pos": {
+                                "x": 133.35,
+                                "y": 176.53
+                            },
+                            "uuid": "9c95eed9-8e4a-47e9-a36f-0bb2defaf6e8"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 22.86 mm",
+                            "pos": {
+                                "x": 133.35,
+                                "y": 179.07
+                            },
+                            "uuid": "3f6cc1bd-3136-4a72-abfb-f8b3ae22bd10"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 22.86 mm",
+                            "pos": {
+                                "x": 133.35,
+                                "y": 181.61
+                            },
+                            "uuid": "b8497b86-e301-492a-9bdc-556c4909610a"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 22.86 mm",
+                            "pos": {
+                                "x": 133.35,
+                                "y": 184.15
+                            },
+                            "uuid": "6185a5fc-c550-433a-ab13-9c99a7fda5a1"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 22.86 mm",
+                            "pos": {
+                                "x": 133.35,
+                                "y": 186.69
+                            },
+                            "uuid": "fbfd56f0-10a5-448a-b580-55d8b41c1cf5"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 22.86 mm",
+                            "pos": {
+                                "x": 133.35,
+                                "y": 189.23
+                            },
+                            "uuid": "1ecf9d0d-a645-4ce0-916d-42932a283203"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'MCU-RESETn'",
+                            "pos": {
+                                "x": 111.76,
+                                "y": 128.27
+                            },
+                            "uuid": "8c230f8e-a237-4549-b50e-ee4548f1a2bc"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P1-12/ADC0-A10'",
+                            "pos": {
+                                "x": 113.03,
+                                "y": 179.07
+                            },
+                            "uuid": "65fabbba-d2a5-4559-9d5b-096de7cf85f9"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P1-13/ADC0-A11'",
+                            "pos": {
+                                "x": 113.03,
+                                "y": 181.61
+                            },
+                            "uuid": "b75bfa87-0c1d-4a84-a909-e74849199cfd"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P2-0/ADC0-A0'",
+                            "pos": {
+                                "x": 113.03,
+                                "y": 184.15
+                            },
+                            "uuid": "13b1f0b4-2ed1-4d51-9558-f84248ef1460"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P3-31/ADC0-A12'",
+                            "pos": {
+                                "x": 113.03,
+                                "y": 186.69
+                            },
+                            "uuid": "33fa0e80-7532-40dc-9dd6-31c937d627bb"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P3-30/ADC0-A13'",
+                            "pos": {
+                                "x": 113.03,
+                                "y": 189.23
+                            },
+                            "uuid": "336a31aa-3f5e-4be6-80ed-9d311d54c4f1"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Connector_PinHeader_2.54mm'",
+                    "items": [
+                        {
+                            "description": "Symbol J7 [Conn_01x03]",
+                            "pos": {
+                                "x": 114.3,
+                                "y": 254.0
+                            },
+                            "uuid": "1af461c6-7b18-4271-9db8-07dc1f8e88fa"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector_Generic'",
+                    "items": [
+                        {
+                            "description": "Symbol J7 [Conn_01x03]",
+                            "pos": {
+                                "x": 114.3,
+                                "y": 254.0
+                            },
+                            "uuid": "1af461c6-7b18-4271-9db8-07dc1f8e88fa"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Resistor_THT'",
+                    "items": [
+                        {
+                            "description": "Symbol R1 [R]",
+                            "pos": {
+                                "x": 123.19,
+                                "y": 217.17
+                            },
+                            "uuid": "e13e42db-9eb8-4d6b-bfc2-2f4a5d48c951"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Device'",
+                    "items": [
+                        {
+                            "description": "Symbol R1 [R]",
+                            "pos": {
+                                "x": 123.19,
+                                "y": 217.17
+                            },
+                            "uuid": "e13e42db-9eb8-4d6b-bfc2-2f4a5d48c951"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Connector_PinSocket_2.54mm'",
+                    "items": [
+                        {
+                            "description": "Symbol J6 [Conn_01x04]",
+                            "pos": {
+                                "x": 134.62,
+                                "y": 227.33
+                            },
+                            "uuid": "f1118f03-ff44-46cd-909e-fae550f91dd0"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector_Generic'",
+                    "items": [
+                        {
+                            "description": "Symbol J6 [Conn_01x04]",
+                            "pos": {
+                                "x": 134.62,
+                                "y": 227.33
+                            },
+                            "uuid": "f1118f03-ff44-46cd-909e-fae550f91dd0"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Connector_PinHeader_2.54mm'",
+                    "items": [
+                        {
+                            "description": "Symbol J8 [Conn_01x03]",
+                            "pos": {
+                                "x": 139.7,
+                                "y": 254.0
+                            },
+                            "uuid": "5cae3c9a-fff4-46c2-96d6-5ed0657a92ec"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector_Generic'",
+                    "items": [
+                        {
+                            "description": "Symbol J8 [Conn_01x03]",
+                            "pos": {
+                                "x": 139.7,
+                                "y": 254.0
+                            },
+                            "uuid": "5cae3c9a-fff4-46c2-96d6-5ed0657a92ec"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'FRDM-MCXA153__Shield_Template-altium-import'",
+                    "items": [
+                        {
+                            "description": "Symbol J4 [root_0_mirrored_SSQ-106-03-T-D]",
+                            "pos": {
+                                "x": 140.97,
+                                "y": 181.61
+                            },
+                            "uuid": "652be0e8-394a-4771-a111-c50ef8be6ed6"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'FRDM-MCXA153__Shield_Template-altium-import'",
+                    "items": [
+                        {
+                            "description": "Symbol J3 [root_0_mirrored_SSQ-108-03-T-D]",
+                            "pos": {
+                                "x": 142.24,
+                                "y": 130.81
+                            },
+                            "uuid": "7989c579-3771-4371-b22a-d90700324b03"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P2-7/TRIG10'",
+                            "pos": {
+                                "x": 160.02,
+                                "y": 123.19
+                            },
+                            "uuid": "02918e6a-59fc-439e-8d66-4187b11acc42"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P3-31/TRIG5'",
+                            "pos": {
+                                "x": 160.02,
+                                "y": 125.73
+                            },
+                            "uuid": "e7c4d257-70fc-45f4-9573-597c7471bdb0"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P3-7/PWM0-B0'",
+                            "pos": {
+                                "x": 160.02,
+                                "y": 138.43
+                            },
+                            "uuid": "a4ce716f-2603-4636-9410-896e7aa4c311"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P3-6/PWM0-A0'",
+                            "pos": {
+                                "x": 160.02,
+                                "y": 140.97
+                            },
+                            "uuid": "77af37d1-ef42-407c-82cc-766522d37504"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Connector_PinHeader_2.54mm'",
+                    "items": [
+                        {
+                            "description": "Symbol J9 [Conn_01x03]",
+                            "pos": {
+                                "x": 165.1,
+                                "y": 254.0
+                            },
+                            "uuid": "bb490fb3-fb9b-447f-9f2a-cf22afd2f7a5"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector_Generic'",
+                    "items": [
+                        {
+                            "description": "Symbol J9 [Conn_01x03]",
+                            "pos": {
+                                "x": 165.1,
+                                "y": 254.0
+                            },
+                            "uuid": "bb490fb3-fb9b-447f-9f2a-cf22afd2f7a5"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Connector_PinHeader_2.54mm'",
+                    "items": [
+                        {
+                            "description": "Symbol J11 [Conn_01x04]",
+                            "pos": {
+                                "x": 166.37,
+                                "y": 219.71
+                            },
+                            "uuid": "d5656e1a-21ca-4842-b68c-f0fb6e8ea867"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector_Generic'",
+                    "items": [
+                        {
+                            "description": "Symbol J11 [Conn_01x04]",
+                            "pos": {
+                                "x": 166.37,
+                                "y": 219.71
+                            },
+                            "uuid": "d5656e1a-21ca-4842-b68c-f0fb6e8ea867"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P1-11/GPIO'",
+                            "pos": {
+                                "x": 167.64,
+                                "y": 186.69
+                            },
+                            "uuid": "abfc7932-0242-4f5c-9ead-dead81692343"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P3-29/GPIO'",
+                            "pos": {
+                                "x": 167.64,
+                                "y": 189.23
+                            },
+                            "uuid": "0c021b9d-9c98-4465-a74d-5adc8def7e90"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 30.48 mm",
+                            "pos": {
+                                "x": 148.59,
+                                "y": 186.69
+                            },
+                            "uuid": "1fd54e67-a3f2-4431-a058-44c2c894b016"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 30.48 mm",
+                            "pos": {
+                                "x": 148.59,
+                                "y": 189.23
+                            },
+                            "uuid": "abf91f27-34d2-4a2e-900a-0b6e03c5d5d9"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 35.56 mm",
+                            "pos": {
+                                "x": 149.86,
+                                "y": 123.19
+                            },
+                            "uuid": "14a545c7-b7ba-4c34-9468-8fd5814f9d3a"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 35.56 mm",
+                            "pos": {
+                                "x": 149.86,
+                                "y": 125.73
+                            },
+                            "uuid": "57682599-d24f-426d-9c1d-0e0d0b9946e6"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 35.56 mm",
+                            "pos": {
+                                "x": 149.86,
+                                "y": 128.27
+                            },
+                            "uuid": "c5f5bb24-dc9e-40a7-bc85-283b1dba27ab"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 35.56 mm",
+                            "pos": {
+                                "x": 149.86,
+                                "y": 130.81
+                            },
+                            "uuid": "63c0c2c7-60b9-44ba-b3bb-760e24f8bef2"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 35.56 mm",
+                            "pos": {
+                                "x": 149.86,
+                                "y": 133.35
+                            },
+                            "uuid": "2cff74f0-42a8-462f-a662-8ee234ff12c4"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 35.56 mm",
+                            "pos": {
+                                "x": 149.86,
+                                "y": 135.89
+                            },
+                            "uuid": "dc04dd1c-72ae-4fb1-884f-c6cdeb856451"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 35.56 mm",
+                            "pos": {
+                                "x": 149.86,
+                                "y": 138.43
+                            },
+                            "uuid": "a4e56d2a-8308-4589-b5ad-a64ee7328e6a"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 35.56 mm",
+                            "pos": {
+                                "x": 149.86,
+                                "y": 140.97
+                            },
+                            "uuid": "5bf0cab0-a956-4f5f-8d9e-b6239b9666d3"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Diode_THT'",
+                    "items": [
+                        {
+                            "description": "Symbol D1 [D_Schottky]",
+                            "pos": {
+                                "x": 194.31,
+                                "y": 215.9
+                            },
+                            "uuid": "6c0b0416-4d64-4915-a45c-f1e8fc2cc4ae"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Device'",
+                    "items": [
+                        {
+                            "description": "Symbol D1 [D_Schottky]",
+                            "pos": {
+                                "x": 194.31,
+                                "y": 215.9
+                            },
+                            "uuid": "6c0b0416-4d64-4915-a45c-f1e8fc2cc4ae"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Connector_PinHeader_2.54mm'",
+                    "items": [
+                        {
+                            "description": "Symbol J10 [Conn_01x03]",
+                            "pos": {
+                                "x": 194.31,
+                                "y": 255.27
+                            },
+                            "uuid": "8da42b28-3c64-4e37-9069-e1625c74fbab"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector_Generic'",
+                    "items": [
+                        {
+                            "description": "Symbol J10 [Conn_01x03]",
+                            "pos": {
+                                "x": 194.31,
+                                "y": 255.27
+                            },
+                            "uuid": "8da42b28-3c64-4e37-9069-e1625c74fbab"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 25.40 mm",
+                            "pos": {
+                                "x": 236.22,
+                                "y": 134.62
+                            },
+                            "uuid": "8593fdcc-3e5b-4d88-86ca-b3b35583d0d5"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 25.40 mm",
+                            "pos": {
+                                "x": 236.22,
+                                "y": 137.16
+                            },
+                            "uuid": "7c774786-21d4-4861-a141-cb25d673b0fb"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 25.40 mm",
+                            "pos": {
+                                "x": 236.22,
+                                "y": 139.7
+                            },
+                            "uuid": "869f6f89-cbe6-4991-af58-6eb78075e944"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 25.40 mm",
+                            "pos": {
+                                "x": 236.22,
+                                "y": 142.24
+                            },
+                            "uuid": "d4f04b54-3c51-4737-aec5-26fbe92fe8e0"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 25.40 mm",
+                            "pos": {
+                                "x": 236.22,
+                                "y": 144.78
+                            },
+                            "uuid": "0d8fae4a-aa3e-4b67-aa7c-2f31cf674d19"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Connector_PinHeader_2.54mm'",
+                    "items": [
+                        {
+                            "description": "Symbol J12 [Conn_01x02]",
+                            "pos": {
+                                "x": 210.82,
+                                "y": 223.52
+                            },
+                            "uuid": "3f336739-6eaa-4fed-b94e-c7ee71efc304"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector_Generic'",
+                    "items": [
+                        {
+                            "description": "Symbol J12 [Conn_01x02]",
+                            "pos": {
+                                "x": 210.82,
+                                "y": 223.52
+                            },
+                            "uuid": "3f336739-6eaa-4fed-b94e-c7ee71efc304"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P2-2/ADC0-A4'",
+                            "pos": {
+                                "x": 213.36,
+                                "y": 134.62
+                            },
+                            "uuid": "22d6caef-2018-4cb4-a23d-339cfc438c20"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P2-1/ADC0-A1'",
+                            "pos": {
+                                "x": 213.36,
+                                "y": 137.16
+                            },
+                            "uuid": "15d403c3-6b5c-47ab-94ff-bbf0e2eadb8e"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P2-3/ADC0-A2'",
+                            "pos": {
+                                "x": 213.36,
+                                "y": 139.7
+                            },
+                            "uuid": "069a5701-6fe4-42f7-aabd-940f439256a5"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P1-5/ADC0-A21'",
+                            "pos": {
+                                "x": 213.36,
+                                "y": 142.24
+                            },
+                            "uuid": "ce443cd8-e5fc-424d-b443-a4276f509be5"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P1-4/ADC0-A20'",
+                            "pos": {
+                                "x": 213.36,
+                                "y": 144.78
+                            },
+                            "uuid": "92e92635-1a4c-4647-9216-676fbd6d3992"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 22.86 mm",
+                            "pos": {
+                                "x": 236.22,
+                                "y": 193.04
+                            },
+                            "uuid": "ef8f1af4-71d5-454c-9372-63e6ae88cedc"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 22.86 mm",
+                            "pos": {
+                                "x": 236.22,
+                                "y": 195.58
+                            },
+                            "uuid": "89180aa4-c08f-4caa-81ed-812ddbc88aa2"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P1-6/TRIG2'",
+                            "pos": {
+                                "x": 217.17,
+                                "y": 193.04
+                            },
+                            "uuid": "609418ae-e8b2-4a14-a8d1-d05a17115188"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P1-7/GPIO'",
+                            "pos": {
+                                "x": 217.17,
+                                "y": 195.58
+                            },
+                            "uuid": "c83674b8-bb45-40ef-beb2-08078471ec18"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'FRDM-MCXA153__Shield_Template-altium-import'",
+                    "items": [
+                        {
+                            "description": "Symbol J2 [root_2_mirrored_SSQ-110-03-T-D]",
+                            "pos": {
+                                "x": 243.84,
+                                "y": 134.62
+                            },
+                            "uuid": "f252dbf5-3223-4550-82fe-4c42a0797006"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'FRDM-MCXA153__Shield_Template-altium-import'",
+                    "items": [
+                        {
+                            "description": "Symbol J1 [root_2_mirrored_SSQ-108-03-T-D]",
+                            "pos": {
+                                "x": 243.84,
+                                "y": 187.96
+                            },
+                            "uuid": "ccf14cd4-15e3-4fc3-9f5e-10fff692c99f"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Diode_THT'",
+                    "items": [
+                        {
+                            "description": "Symbol D4 [1N4148]",
+                            "pos": {
+                                "x": 251.46,
+                                "y": 243.84
+                            },
+                            "uuid": "d6af51ad-d353-42bb-97db-0a0bc437e441"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Diode'",
+                    "items": [
+                        {
+                            "description": "Symbol D4 [1N4148]",
+                            "pos": {
+                                "x": 251.46,
+                                "y": 243.84
+                            },
+                            "uuid": "d6af51ad-d353-42bb-97db-0a0bc437e441"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P3-14/PWM0-X2'",
+                            "pos": {
+                                "x": 255.27,
+                                "y": 142.24
+                            },
+                            "uuid": "c13765fb-7a70-4294-9779-bb79ce963d6e"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P3-1/GPIO'",
+                            "pos": {
+                                "x": 256.54,
+                                "y": 177.8
+                            },
+                            "uuid": "3683b58d-585a-422e-b801-2dae4a92986c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P3-13/PWM0-X1'",
+                            "pos": {
+                                "x": 256.54,
+                                "y": 180.34
+                            },
+                            "uuid": "456194a4-5e43-4b8e-a450-d6675e96d662"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P3-12/PWM0-X2'",
+                            "pos": {
+                                "x": 256.54,
+                                "y": 182.88
+                            },
+                            "uuid": "dc0b2bd3-b138-44b5-8f33-1c81f5d68c46"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "Label connected to only one pin",
+                    "items": [
+                        {
+                            "description": "Label 'P3-0/PWM0-A0'",
+                            "pos": {
+                                "x": 256.54,
+                                "y": 187.96
+                            },
+                            "uuid": "1d3e6831-95f6-40de-a273-5ec43422524d"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "isolated_pin_label"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Package_TO_SOT_THT'",
+                    "items": [
+                        {
+                            "description": "Symbol Q1 [PN2222A]",
+                            "pos": {
+                                "x": 256.54,
+                                "y": 227.33
+                            },
+                            "uuid": "89b1b91c-5fc8-4d50-be6a-6db825d07eb4"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Transistor_BJT'",
+                    "items": [
+                        {
+                            "description": "Symbol Q1 [PN2222A]",
+                            "pos": {
+                                "x": 256.54,
+                                "y": 227.33
+                            },
+                            "uuid": "89b1b91c-5fc8-4d50-be6a-6db825d07eb4"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Connector_PinHeader_2.54mm'",
+                    "items": [
+                        {
+                            "description": "Symbol J16 [Conn_01x02_Pin]",
+                            "pos": {
+                                "x": 267.97,
+                                "y": 242.57
+                            },
+                            "uuid": "98c28a91-2595-46e4-b45c-51d7c5fb8897"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector'",
+                    "items": [
+                        {
+                            "description": "Symbol J16 [Conn_01x02_Pin]",
+                            "pos": {
+                                "x": 267.97,
+                                "y": 242.57
+                            },
+                            "uuid": "98c28a91-2595-46e4-b45c-51d7c5fb8897"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 20.32 mm",
+                            "pos": {
+                                "x": 251.46,
+                                "y": 121.92
+                            },
+                            "uuid": "2fadb3d7-bd91-4b00-a63a-b8dcf6eba288"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 20.32 mm",
+                            "pos": {
+                                "x": 251.46,
+                                "y": 124.46
+                            },
+                            "uuid": "bb1fc03f-5283-4235-b48c-20ff1d2dc5ab"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 20.32 mm",
+                            "pos": {
+                                "x": 251.46,
+                                "y": 132.08
+                            },
+                            "uuid": "2284aa4a-9665-4551-ab8c-a46e8b90e8a9"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 20.32 mm",
+                            "pos": {
+                                "x": 251.46,
+                                "y": 134.62
+                            },
+                            "uuid": "08419df4-caa0-4865-949e-dfef46f34ac7"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 20.32 mm",
+                            "pos": {
+                                "x": 251.46,
+                                "y": 137.16
+                            },
+                            "uuid": "3d09059c-b706-4d32-815c-22eace9c94fe"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 20.32 mm",
+                            "pos": {
+                                "x": 251.46,
+                                "y": 139.7
+                            },
+                            "uuid": "7fd208ae-dec1-4cab-96f4-25e7c3ab33d4"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 20.32 mm",
+                            "pos": {
+                                "x": 251.46,
+                                "y": 142.24
+                            },
+                            "uuid": "ba97b3e1-c91a-42c2-8902-16a4a9468444"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 20.32 mm",
+                            "pos": {
+                                "x": 251.46,
+                                "y": 144.78
+                            },
+                            "uuid": "e52d625b-e67b-4dfe-a672-c8373841d0ef"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 22.86 mm",
+                            "pos": {
+                                "x": 251.46,
+                                "y": 177.8
+                            },
+                            "uuid": "81a73055-3972-447d-a5ee-d12a3f8c60a4"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 22.86 mm",
+                            "pos": {
+                                "x": 251.46,
+                                "y": 180.34
+                            },
+                            "uuid": "6e906861-9536-4ff9-8a64-e7734a7e89fd"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 22.86 mm",
+                            "pos": {
+                                "x": 251.46,
+                                "y": 182.88
+                            },
+                            "uuid": "3a905ff6-cf79-4861-bcb4-8b89e3d759ed"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 22.86 mm",
+                            "pos": {
+                                "x": 251.46,
+                                "y": 185.42
+                            },
+                            "uuid": "753bc52a-9d4b-43bf-a970-604643197c4d"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 22.86 mm",
+                            "pos": {
+                                "x": 251.46,
+                                "y": 187.96
+                            },
+                            "uuid": "4bb875f9-b003-47c9-97d5-fde11306f145"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 22.86 mm",
+                            "pos": {
+                                "x": 251.46,
+                                "y": 190.5
+                            },
+                            "uuid": "09c8e3eb-e30a-459d-9d07-3c5dcd2cea63"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 22.86 mm",
+                            "pos": {
+                                "x": 251.46,
+                                "y": 193.04
+                            },
+                            "uuid": "4ab97cf6-6659-473f-99d9-c03f9453ca76"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 22.86 mm",
+                            "pos": {
+                                "x": 251.46,
+                                "y": 195.58
+                            },
+                            "uuid": "c29c6b05-42f3-4864-8b2f-d90aafc55da2"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Resistor_THT'",
+                    "items": [
+                        {
+                            "description": "Symbol R7 [R]",
+                            "pos": {
+                                "x": 281.94,
+                                "y": 227.33
+                            },
+                            "uuid": "f8e6f761-8658-475d-a9ee-39b48d25dca8"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Device'",
+                    "items": [
+                        {
+                            "description": "Symbol R7 [R]",
+                            "pos": {
+                                "x": 281.94,
+                                "y": 227.33
+                            },
+                            "uuid": "f8e6f761-8658-475d-a9ee-39b48d25dca8"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #FLG05 [PWR_FLAG]",
+                            "pos": {
+                                "x": 284.48,
+                                "y": 107.95
+                            },
+                            "uuid": "00d59bdd-21a9-4f06-bf78-ef5cf46d2f51"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'FRDM-MCXA153__Shield_Template-altium-import'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR06 [VDDA_MCU]",
+                            "pos": {
+                                "x": 284.48,
+                                "y": 121.92
+                            },
+                            "uuid": "82eb81ed-77b4-407c-a88b-c811a6ec1c72"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'FRDM-MCXA153__Shield_Template-altium-import'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR07 [GND]",
+                            "pos": {
+                                "x": 284.48,
+                                "y": 134.62
+                            },
+                            "uuid": "fe1417ce-bca8-47e3-b2a0-3ac1c0325ca8"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #FLG06 [PWR_FLAG]",
+                            "pos": {
+                                "x": 284.48,
+                                "y": 149.86
+                            },
+                            "uuid": "75255425-43a0-4ff5-8926-878b88c3f709"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Resistor_THT'",
+                    "items": [
+                        {
+                            "description": "Symbol R8 [R]",
+                            "pos": {
+                                "x": 295.91,
+                                "y": 227.33
+                            },
+                            "uuid": "53b29869-7211-47e1-8aab-f9c7e6139ecc"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Device'",
+                    "items": [
+                        {
+                            "description": "Symbol R8 [R]",
+                            "pos": {
+                                "x": 295.91,
+                                "y": 227.33
+                            },
+                            "uuid": "53b29869-7211-47e1-8aab-f9c7e6139ecc"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Capacitor_THT'",
+                    "items": [
+                        {
+                            "description": "Symbol C2 [C_Polarized]",
+                            "pos": {
+                                "x": 307.34,
+                                "y": 179.07
+                            },
+                            "uuid": "c5c08bbb-799e-4d75-b31e-1f4273dcb9be"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Device'",
+                    "items": [
+                        {
+                            "description": "Symbol C2 [C_Polarized]",
+                            "pos": {
+                                "x": 307.34,
+                                "y": 179.07
+                            },
+                            "uuid": "c5c08bbb-799e-4d75-b31e-1f4273dcb9be"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 10.16 mm",
+                            "pos": {
+                                "x": 318.77,
+                                "y": 201.93
+                            },
+                            "uuid": "ab776dd4-42d1-45e3-bd70-70886354bd61"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Resistor_THT'",
+                    "items": [
+                        {
+                            "description": "Symbol R5 [R]",
+                            "pos": {
+                                "x": 322.58,
+                                "y": 143.51
+                            },
+                            "uuid": "a418b42d-191d-4834-be5e-0aed0567a740"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Device'",
+                    "items": [
+                        {
+                            "description": "Symbol R5 [R]",
+                            "pos": {
+                                "x": 322.58,
+                                "y": 143.51
+                            },
+                            "uuid": "a418b42d-191d-4834-be5e-0aed0567a740"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Connector_PinHeader_2.54mm'",
+                    "items": [
+                        {
+                            "description": "Symbol J14 [Conn_01x02]",
+                            "pos": {
+                                "x": 328.93,
+                                "y": 149.86
+                            },
+                            "uuid": "5bc2970c-a23b-459a-9148-477f095011b7"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector_Generic'",
+                    "items": [
+                        {
+                            "description": "Symbol J14 [Conn_01x02]",
+                            "pos": {
+                                "x": 328.93,
+                                "y": 149.86
+                            },
+                            "uuid": "5bc2970c-a23b-459a-9148-477f095011b7"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'LED_THT'",
+                    "items": [
+                        {
+                            "description": "Symbol D3 [LED]",
+                            "pos": {
+                                "x": 330.2,
+                                "y": 116.84
+                            },
+                            "uuid": "3714c9b6-33a0-4684-80c1-3663d36660bc"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Device'",
+                    "items": [
+                        {
+                            "description": "Symbol D3 [LED]",
+                            "pos": {
+                                "x": 330.2,
+                                "y": 116.84
+                            },
+                            "uuid": "3714c9b6-33a0-4684-80c1-3663d36660bc"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Capacitor_THT'",
+                    "items": [
+                        {
+                            "description": "Symbol C3 [C]",
+                            "pos": {
+                                "x": 330.2,
+                                "y": 177.8
+                            },
+                            "uuid": "82c0c5bb-5ff6-429e-a3dc-e654ac7b81de"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Device'",
+                    "items": [
+                        {
+                            "description": "Symbol C3 [C]",
+                            "pos": {
+                                "x": 330.2,
+                                "y": 177.8
+                            },
+                            "uuid": "82c0c5bb-5ff6-429e-a3dc-e654ac7b81de"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Connector_PinHeader_2.54mm'",
+                    "items": [
+                        {
+                            "description": "Symbol J15 [Conn_01x04]",
+                            "pos": {
+                                "x": 334.01,
+                                "y": 204.47
+                            },
+                            "uuid": "e9e7a3db-d972-487d-8d8e-e1026445d332"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector_Generic'",
+                    "items": [
+                        {
+                            "description": "Symbol J15 [Conn_01x04]",
+                            "pos": {
+                                "x": 334.01,
+                                "y": 204.47
+                            },
+                            "uuid": "e9e7a3db-d972-487d-8d8e-e1026445d332"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Resistor_THT'",
+                    "items": [
+                        {
+                            "description": "Symbol R6 [R]",
+                            "pos": {
+                                "x": 340.36,
+                                "y": 116.84
+                            },
+                            "uuid": "0691c9af-0821-4549-9e71-f9e40560a25c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Device'",
+                    "items": [
+                        {
+                            "description": "Symbol R6 [R]",
+                            "pos": {
+                                "x": 340.36,
+                                "y": 116.84
+                            },
+                            "uuid": "0691c9af-0821-4549-9e71-f9e40560a25c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Capacitor_THT'",
+                    "items": [
+                        {
+                            "description": "Symbol C4 [C]",
+                            "pos": {
+                                "x": 344.17,
+                                "y": 177.8
+                            },
+                            "uuid": "763f5aa2-9725-46bf-80a7-ea6673ecd365"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Device'",
+                    "items": [
+                        {
+                            "description": "Symbol C4 [C]",
+                            "pos": {
+                                "x": 344.17,
+                                "y": 177.8
+                            },
+                            "uuid": "763f5aa2-9725-46bf-80a7-ea6673ecd365"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'Capacitor_THT'",
+                    "items": [
+                        {
+                            "description": "Symbol C5 [C]",
+                            "pos": {
+                                "x": 360.68,
+                                "y": 179.07
+                            },
+                            "uuid": "e2546edf-f1dd-4770-a80f-95080abe4456"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Device'",
+                    "items": [
+                        {
+                            "description": "Symbol C5 [C]",
+                            "pos": {
+                                "x": 360.68,
+                                "y": 179.07
+                            },
+                            "uuid": "e2546edf-f1dd-4770-a80f-95080abe4456"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                }
+            ]
+        }
+    ],
+    "source": "FRDM-MCXA153__Shield_Template.kicad_sch"
+}
