@@ -1,0 +1,24 @@
+name: host-validation
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python-tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: firmware/flight_controller/bringup/requirements.txt
+      - name: Install host dependencies
+        working-directory: firmware/flight_controller/bringup
+        run: python -m pip install -r requirements.txt
+      - name: Run 79-test Python suite
+        working-directory: firmware/flight_controller/bringup
+        run: python -m unittest discover -s tests -q
+      - name: Check documentation links
+        run: python scripts/check_docs.py

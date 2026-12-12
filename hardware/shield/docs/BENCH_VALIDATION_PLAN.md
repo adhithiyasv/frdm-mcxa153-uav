@@ -12,7 +12,7 @@ This implements the intent of the user-supplied conversation excerpt as a plan, 
 
 ## Stage 2: shield review and assembly preparation
 
-Reconcile the newly supplied schematic and BOM with the existing routed two-layer PCB, including the four blank header footprint fields and 152 ERC warnings. Resolve the diode footprint, mating headers, power-source interaction and ADC limits described in the report. Acquire module-specific dimensional drawings. Validate fit, header alignment, standoffs and access to the host USB/debug connectors. Register footprint libraries, run ERC and schematic parity, set fabricator rules, then run DRC again. Capture measured sensor results and clear design documentation; sponsorship eligibility depends on the specific program, not this plan.
+Reconcile the supplied schematic and BOM with the existing routed two-layer PCB, including the four blank header footprint fields and 152 ERC warnings. Resolve the diode footprint, mating headers, power-source interaction and ADC limits described in the report. Acquire module-specific dimensional drawings. Validate fit, header alignment, standoffs and access to the host USB/debug connectors. Register footprint libraries, run ERC and schematic parity, set fabricator rules, then run DRC again. Capture measured sensor results and retain clear design documentation.
 
 ## Stage 3: actuator bench validation, then mechanical integration
 

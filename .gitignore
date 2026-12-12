@@ -47,3 +47,6 @@ Thumbs.db
 *.lck
 *-backups/
 **/.history/
+
+# Reconciliation-only archive; not a canonical source package
+hardware/fc_shield_rev_a/

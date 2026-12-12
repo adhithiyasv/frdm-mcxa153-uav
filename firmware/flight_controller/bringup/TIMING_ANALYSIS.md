@@ -1,7 +1,7 @@
 # HIL Timing Analysis
 
-**Date:** 2026-11-11  
-**Live timing result:** **Not measured; no MCU serial device was available.**
+**Date:** 2026-12-13
+**Live timing result:** **Retained live COM5 evidence exists for 2026-12-11; no current live rerun was performed in this audit.**
 
 ## What the bridge measures
 
@@ -37,6 +37,43 @@ telemetry recency, not sensor-packet age at MCU ingress.
 The timing monitor tests use deterministic event times and assert that
 overruns, deadline misses and resets mark the run degraded. Those test values
 must not be copied as HIL measurements.
+
+## Retained COM5 deadline-miss forensics
+
+The 2026-12-11 live CSV contains 477 samples with a control-period distribution
+of 12,883 to 24,792 us and 316 increases in the MCU deadline-miss counter.
+The miss counter changed from 0 to 316 in exactly 316 one-count increments;
+3455 consecutive sample deltas were 0. Miss-event spacing from host monotonic
+timestamps had a median 15.313 ms, p95 44.815 ms, and maximum 220.617 ms.
+
+| Stage | Miss-count increase |
+|---|---:|
+| Neutral calibration | 0 |
+| Arm/hover | 0 |
+| Altitude-hold hover | 26 |
+| Positive roll step/recovery | 65 |
+| Forward pitch step/recovery | 100 |
+| Simulated disturbance | 25 |
+| Disturbance recovery | 100 |
+| Pilot timeout / shutdown | 0 |
+
+The primary bottleneck for the 316 live misses cannot be assigned to a single
+MCU instruction path from this evidence alone. The accepted HIL result shows
+host/USB scheduling and 10 ms sensor exchange intersecting MCU polling/telemetry
+work. The strongest current evidence separates:
+
+- **MCU compute:** `update_hil_motors` averaged 896.266 us and peaked 997 us.
+- **HIL transport/polling:** 477 host RTT values averaged 14.037 ms; MCU ingress
+  age was estimated at 7.015 ms mean from serial-exchange midpoints.
+- **Deadline misses:** the 15 ms MCU control deadline counter reached 316,
+  so the run does not establish a hard real-time guarantee.
+
+The existing `frdm_mcxa153_uav.c` main loop polls UART and performs
+printf/snprintf formatting and binary telemetry encoding on the main loop.
+`uart.c` performs byte reads/writes and diagnostics; `system_time.c` supplies
+cycle-counter inputs. A safe Phase 2 architecture should use a fixed-rate
+hardware timer ISR for control scheduling and DMA-backed SPI/I2C/UART transfers,
+with bounded ISR work and queue-based nonblocking telemetry publication.
 
 ## Gaps and acceptance status
 

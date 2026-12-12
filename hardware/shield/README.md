@@ -2,6 +2,21 @@
 
 Two-layer development shield; physical operation unverified. Start with the [component functions](docs/component_functions.md), [pinout](PINOUT.md), [BOM](BOM.csv) and [bring-up checklist](BRINGUP_CHECKLIST.md).
 
+## Fabrication status
+
+| Item | Retained result |
+|---|---|
+| Copper / thickness | 2 layers / 1.6 mm |
+| Board outline | 102.7561 mm x 77.6736 mm |
+| Footprints / tracks / vias | 38 / 204 / 4 |
+| BOM | `BOM.csv`, 30 CSV data rows |
+| DRC | 0 errors, 102 warnings, 0 unconnected items |
+| ERC | 0 errors, 152 warnings in the retained JSON |
+| Schematic parity | 4 J1-J4 footprint-field mismatches |
+
+This package is not ready for unsolicited fabrication: the 102 DRC warnings include 64 padstack warnings and 38 library-footprint warnings, and the 152 ERC warnings include library link, isolated label, dangling wire, and label classification issues. See `docs/PCB_ANALYSIS_REPORT.md` for manual KiCad resolution steps.
+
+
 ## Files and placement
 
 | Repository path | Purpose |

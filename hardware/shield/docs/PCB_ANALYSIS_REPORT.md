@@ -20,7 +20,7 @@ The user's subsequent conversation excerpt explicitly proposes a **two-layer add
 | Uploaded `.kicad_prl` | Local editor/view state | No circuit definition; deliberately omitted from proposed version control |
 | Repository at baseline above | Root README, tracked file inventory, HAL interfaces/implementations, CMake gate, UART and RGB pin code, committed report context | Existing HIL results are repository claims/evidence; not rerun on physical hardware in this review |
 | Shared Gemini URL | Title “Gesture-UAV Project Audit” and canonical link | Conversation body could not be retrieved; later user-pasted excerpt is the available conversation evidence |
-| User-pasted excerpt | Two-layer plan, 3.3 V sensors, external UBEC, off-board propulsion power, staged bench testing and required pin-mux checks | Power-isolation and sponsorship claims require qualification; not independent test evidence |
+| User-pasted excerpt | Two-layer plan, 3.3 V sensors, external UBEC, off-board propulsion power, staged bench testing and required pin-mux checks | Power-isolation claims require qualification; not independent test evidence |
 
 A schematic and BOM were supplied subsequently and are now included unchanged. Exact breakout module models, assembled-board photographs, fabricated samples, oscilloscope captures and a Config Tools export were not supplied. ERC and schematic parity were run; pin-mux validation and hardware testing remain incomplete. The original PCB and project files were copied without alteration.
 
@@ -128,7 +128,7 @@ Zone filling was performed in memory, without `--save-board`; original sources r
 
 The updated root README preserves existing HIL instructions and reported results, adds all component descriptions and links to hardware evidence, and reconciles the two-layer plan. No firmware, pin configuration, CMake gate, source schematic or source PCB routing was changed. New files are under `hardware/shield/`; its README describes each directory and reproduction steps. `.kicad_prl` stays local. No photos were available, so real KiCad SVG plots and a clearly labeled coordinate-derived annotation image are supplied.
 
-This is a prepared repository update, not a remote GitHub publication. Review the included patch or copy the overlay into a checkout at the recorded baseline. The conversation's suggestion that a schematic plus bench video is an “exact” sponsorship milestone is not treated as a verified NXP/fabricator requirement; any application criteria must be checked separately.
+This is a prepared repository review, not a verified fabrication or bench-operation release. The canonical source package is `hardware/shield/`.
 
 ## References
 
