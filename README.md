@@ -24,12 +24,13 @@ Bare-metal Arm Cortex-M33 flight-controller firmware for the NXP FRDM-MCXA153, p
 
 The live COM5 run used scripted pilot setpoints and simulated onboard sensors; it is historical evidence for the retained ELF, not evidence that a later source or build is identical.
 
-## Visual evidence
+## Shield PCB preview
 
-![Shield PCB annotated placement](hardware/shield/images/pcb-annotated.png)
+| KiCad 3D Render (Isometric) | 2-Layer Routed Layout |
+|---|---|
+| ![Shield 3D Isometric Render](hardware/shield/images/3dviewside.png) | ![Shield 2-Layer Routed PCB](hardware/shield/images/pcb.png) |
 
-*Coordinate-derived placement diagram; it is not an assembled-board photograph or fabrication drawing.*
-
+*KiCad 3D render and 2-layer copper/silkscreen layout (pre-fabrication design; not an assembled-board photograph).*
 ## System architecture
 
 ```mermaid
