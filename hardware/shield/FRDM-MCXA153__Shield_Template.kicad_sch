@@ -9410,7 +9410,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Wavenumber:SSQ-106-03-T-D"
 			(at 140.97 181.61 0)
 			(hide yes)
 			(show_name no)
@@ -9986,7 +9986,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Wavenumber:SSQ-108-03-T-D"
 			(at 142.24 130.81 0)
 			(hide yes)
 			(show_name no)
@@ -11649,7 +11649,7 @@
 				)
 			)
 		)
-		(property "Value" "1N5819"
+		(property "Value" "BAT85"
 			(at 55.5625 125.73 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11822,7 +11822,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Wavenumber:SSQ-108-03-T-D"
 			(at 243.84 187.96 0)
 			(hide yes)
 			(show_name no)
@@ -13033,7 +13033,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "FRDM-MCXA153__Shield_Template.PcbLib:SSQ-110-03-T-D"
 			(at 243.84 134.62 0)
 			(hide yes)
 			(show_name no)
