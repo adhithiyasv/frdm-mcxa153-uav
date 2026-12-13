@@ -112,7 +112,7 @@ The firmware main loop polls UART and invokes the controller tick. The HIL host 
 | Physical sensor HAL | **NOT IMPLEMENTED** | CMake blocks hardware mode. |
 | Physical ESC/PWM actuator HAL | **NOT IMPLEMENTED** | Numerical HIL HAL only; CMake blocks hardware mode. |
 | Independent hardware arming interlock | **NOT IMPLEMENTED** | HIL arm state is firmware/software only. |
-| Shield manufacturing/assembly/operation | **PARTIALLY IMPLEMENTED** | KiCad source, reports and docs exist; no fabrication or bench operation evidence. |
+| Shield manufacturing/assembly/operation | **FABRICATION PACKAGE PREPARED; PHYSICAL VALIDATION PENDING** | Rev A Gerber archive is verified for prototype fabrication; the PCB has not been manufactured, assembled, or bench-validated. |
 
 ## 7. Confirmed bugs and technical weaknesses
 
@@ -188,7 +188,7 @@ The root README is substantially accurate and already states that the project is
 - Add source-level automated protocol/failsafe tests for compiled firmware.
 - Improve serial reconnection, dashboard state, and degraded-mode UX.
 - Add cross-device browser validation and a stronger hardware test matrix.
-- Re-run KiCad DRC/ERC and correct schematic parity warnings before fabrication.
+- Run and record schematic ERC, then independently review the verified Gerber package and fabrication constraints before ordering. The current GUI DRC is verified; J1–J4 schematic parity is aligned.
 
 ### P3
 

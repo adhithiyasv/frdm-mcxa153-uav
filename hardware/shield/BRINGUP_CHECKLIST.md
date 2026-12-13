@@ -5,10 +5,11 @@ Use the schematic, [pin map](PINOUT.md) and exact component datasheets. Keep mot
 ## Before assembly
 
 - [ ] Match J1–J4 mating gender, pin-1 orientation, stack height, board clearance and mounting holes to the actual FRDM board. The BOM's female host sockets may not mate directly with the host's female sockets.
-- [ ] Resolve D2: PCB/BOM call it a 1N5819 but assign a DO-35 footprint; select an actual matching package before soldering.
+- [ ] Confirm the selected BAT85 manufacturer, leakage/current ratings, and DO-35 package against D2's ADC-clamp role before soldering.
 - [ ] Confirm exact IMU and barometer breakout pin order and 3.3 V tolerance against J5/J6; check onboard I²C pull-ups.
-- [ ] Review the 152 schematic ERC warnings and four header footprint-field parity warnings in `reports/`.
+- [ ] Run and record schematic ERC for the synced schematic. The retained ERC JSON is a Dec 12 historical CLI snapshot; J1–J4 schematic values and footprints now match the PCB/BOM.
 - [ ] Check C2 polarity, D1/D2/D4 cathode bands, D3 polarity and the chosen Q1 manufacturer's TO-92 pin order.
+- [ ] Use nylon M3 standoffs/screws at H1–H4; take particular care near J15. Hand-solder Q1's `TO-92_Inline` 1.27 mm pitch carefully to avoid bridges.
 
 ## Unpowered shield
 

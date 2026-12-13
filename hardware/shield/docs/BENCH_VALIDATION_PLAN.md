@@ -1,6 +1,6 @@
 # Bench validation plan
 
-This implements the intent of the user-supplied conversation excerpt as a plan, not as claimed completed testing. Retain `FC_MODE=HARDWARE` blocking until all its conditions are satisfied. A separate sensor-only bench target can be designed without enabling propulsion.
+This plan describes future validation; none of the physical tests below are claimed as complete. Retain `FC_MODE=HARDWARE` blocking until all its conditions are satisfied. A separate sensor-only bench target can be designed without enabling propulsion.
 
 ## Stage 1: sensors and pin configuration
 
@@ -12,7 +12,7 @@ This implements the intent of the user-supplied conversation excerpt as a plan, 
 
 ## Stage 2: shield review and assembly preparation
 
-Reconcile the supplied schematic and BOM with the existing routed two-layer PCB, including the four blank header footprint fields and 152 ERC warnings. Resolve the diode footprint, mating headers, power-source interaction and ADC limits described in the report. Acquire module-specific dimensional drawings. Validate fit, header alignment, standoffs and access to the host USB/debug connectors. Register footprint libraries, run ERC and schematic parity, set fabricator rules, then run DRC again. Capture measured sensor results and retain clear design documentation.
+The synced schematic, PCB, and BOM match across all 38 references; J1–J4 values and footprints are aligned, and D2 is BAT85 in a DO-35 footprint. KiCad 10 GUI DRC was verified on 2026-12-13 with 0 errors, 0 unconnected pads, and 0 footprint errors at 0.25 mm minimum clearance, plus the Q1-specific 0.20 mm rule. The flat Gerber package is prepared for prototype fabrication. Run and record schematic ERC, then independently review the exports and fabricator constraints. Acquire module-specific dimensional drawings. Validate fit, header alignment, nylon M3 standoffs at H1–H4 (especially near J15), and access to the host USB/debug connectors. Capture measured sensor results and retain clear design documentation.
 
 ## Stage 3: actuator bench validation, then mechanical integration
 

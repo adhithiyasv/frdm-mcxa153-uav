@@ -1,6 +1,6 @@
 # Connector pin map
 
-Automatically extracted from the supplied PCB. Net names describe design intent, not independent validation of MCU alternate functions, module pin order, connector mating or continuity. `unconnected-…` nets must remain unused. Directions below use MCU perspective.
+Extracted from the synced Rev A PCB. Net names describe design intent, not independent validation of MCU alternate functions, module pin order, connector mating or continuity. `unconnected-…` nets must remain unused. Directions below use MCU perspective.
 
 ## J1 — SSQ-108-03-T-D
 

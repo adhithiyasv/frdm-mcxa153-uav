@@ -1,43 +1,40 @@
 # FRDM-MCXA153 shield — PCB and repository analysis
 
-Review date: 12 December 2026. Repository baseline: `52f0b9011493b29b2c438748991c90c5c34eb39a` on `main`.
+Review date: 13 December 2026. Source of truth: the synced Rev A project in `hardware/shield/`.
 
 ## Conclusion
 
-The supplied file is a routed two-layer shield, not an empty template and not a standalone flight controller. It contains 38 footprints: 16 connectors, eight resistors, five capacitors, four diodes (including one LED), one transistor and four mounting holes. The shield supplies interfaces and passive conditioning; the FRDM board supplies the MCU and 3.3 V regulator, while sensors and propulsion electronics are external.
+The current PCB is a routed two-layer shield, not an empty template and not a standalone flight controller. It contains 38 footprints: 16 connectors, eight resistors, five capacitors, four diodes (including one LED), one transistor and four mounting holes. The shield supplies interfaces and passive conditioning; the FRDM board supplies the MCU and 3.3 V regulator, while sensors and propulsion electronics are external.
 
-The intended functions are SPI inertial sensing, I²C pressure sensing/expansion, four ESC logic outputs, an ELRS receiver UART, battery-voltage measurement, an arming-request input, a power LED and a switched auxiliary load. The supplied layout has no hardware actuator-inhibit circuit. Repository firmware remains HIL-only, with physical hardware mode blocked at configuration time.
+The intended functions are SPI inertial sensing, I²C pressure sensing/expansion, four ESC logic outputs, an ELRS receiver UART, battery-voltage measurement, an arming-request input, a power LED and a switched auxiliary load. The board has no hardware actuator-inhibit circuit. Repository firmware remains HIL-only, with physical hardware mode blocked at configuration time.
 
-The user's subsequent conversation excerpt explicitly proposes a **two-layer add-on board**, resolving the discrepancy with the older repository README's four-layer goal. This report treats two layers as the current shield plan. A four-layer redesign is not necessary merely to reconcile the old README, and has not been performed.
+The current shield is a **two-layer add-on board**. The design is prepared for Rev A prototype fabrication; physical fabrication, assembly, and bench validation remain pending.
 
 ## Evidence and limits
 
 | Source | Evidence obtained | Limits |
 |---|---|---|
-| Uploaded `.kicad_pcb` | Embedded footprints, pads, net names, placement, routing, zones and stackup | Net labels and routing do not prove MCU mux or module compatibility |
-| Uploaded `.kicad_pro` | Net classes and DRC settings | A project file is not a schematic |
-| Subsequently supplied `.kicad_sch` and `BOM.csv` | Source schematic, 152 ERC warnings, proposed values and part functions | BOM claims of tested Gerbers and a physical interlock are not verified |
-| Uploaded `.kicad_prl` | Local editor/view state | No circuit definition; deliberately omitted from proposed version control |
-| Repository at baseline above | Root README, tracked file inventory, HAL interfaces/implementations, CMake gate, UART and RGB pin code, committed report context | Existing HIL results are repository claims/evidence; not rerun on physical hardware in this review |
-| Shared Gemini URL | Title “Gesture-UAV Project Audit” and canonical link | Conversation body could not be retrieved; later user-pasted excerpt is the available conversation evidence |
-| User-pasted excerpt | Two-layer plan, 3.3 V sensors, external UBEC, off-board propulsion power, staged bench testing and required pin-mux checks | Power-isolation claims require qualification; not independent test evidence |
+| Current `.kicad_pcb` | 38 footprints, 144 pads, placement, routing, two copper layers, 1.6 mm thickness, and 91.44 × 54.61 mm outline | Net labels and routing do not prove MCU mux or module compatibility |
+| Current `.kicad_pro` and `.kicad_dru` | 0.25 mm minimum clearance and track width, 0.50 mm copper-to-edge clearance, and Q1-specific 0.20 mm intra-footprint clearance | Project rules do not replace a fabricator's review |
+| Current `.kicad_sch` and `BOM.csv` | All 38 references match PCB values and footprints; J1–J4 connector fields align | BOM remains a proposed parts list; verify orderable parts and ratings |
+| `gerber.zip` | 12 flat archive entries; all 9 layers; 145 PTH hits; four 3.2 mm NPTH holes; verified board outline | Fabrication files do not establish that a board has been manufactured or electrically tested |
+| KiCad 10 GUI DRC result | Verified 2026-12-13: 0 errors, 0 unconnected pads, 0 footprint errors | Physical assembly and electrical operation remain unverified |
+| Retained reports and images | Files and timestamps inspected against the current PCB | DRC/ERC CLI JSON snapshots predate the routing update; all images predate the current PCB timestamp |
+| Firmware and CMake configuration | `FC_MODE=HARDWARE` remains blocked; firmware is HIL-only | No physical sensor or actuator validation is claimed |
 
-A schematic and BOM were supplied subsequently and are now included unchanged. Exact breakout module models, assembled-board photographs, fabricated samples, oscilloscope captures and a Config Tools export were not supplied. ERC and schematic parity were run; pin-mux validation and hardware testing remain incomplete. The original PCB and project files were copied without alteration.
+Exact sensor breakout models, assembled-board photographs, fabricated samples, oscilloscope captures, and a Config Tools export are not available. A current schematic ERC result is also not available. `reports/drc.json`, `drc_with_schematic.json`, and `erc.json` are Dec 12 Linux KiCad CLI snapshots predating the Dec 13 routing update. `board_inventory.json` has a source checksum that does not match the current PCB despite its later timestamp. KiCad CLI is not installed in the current Windows workspace, so these reports were not regenerated. The images in `images/` likewise predate the current PCB timestamp.
 
 ## Board facts
 
 | Property | Extracted value |
 |---|---|
-| KiCad generator | pcbnew 10.0; file format version 20260206 |
 | Copper layers | F.Cu and B.Cu only |
 | Thickness | 1.6 mm |
-| Stackup entries | 35 µm top copper, 1.51 mm FR4 core, 35 µm bottom copper; mask entries 10 µm each |
-| Edge bounding box | Approximately 91.49 × 54.66 mm; not a full mechanical-fit check |
-| Footprints / pads | 38 footprints; complete pad list in `pad_net_map.csv` |
-| Routing | 204 track segments, 4 vias |
-| Named nets | 71, including explicit unused-pad nets |
-| Zones | One GND copper zone on B.Cu; 16 rule/keepout areas |
-| PCB SHA-256 | `20ead2868d1ae7ec99ae1c5c792e82768e1d6b1b3bea25a9fb3a89998eb83de6` |
+| Edge bounding box | 91.44 × 54.61 mm (3.60 × 2.15 in); not a full mechanical-fit check |
+| Footprints / pads | 38 footprints and 144 pads; complete pad list in `pad_net_map.csv` |
+| Routing | 197 track segments, 0 arcs, 5 vias |
+| Fabrication archive | 12 flat entries: 9 non-empty Gerber layers, 145 PTH hits, and 4 × 3.2 mm NPTH holes |
+| Design rules | 0.25 mm minimum clearance and track width; 0.50 mm copper-to-edge; Q1 local clearance 0.20 mm |
 
 The copper stackup is evidence of the current design, not an impedance-controlled fabrication specification. Ground return continuity and rail current capacity have not been measured or simulated.
 
@@ -66,13 +63,13 @@ All four connectors leave pad 2 unused and use pad 3 as ground. They do not powe
 
 J14 closes 3.3 V onto P3_15; R5 makes an open switch read low. No transistor, gate or buffer sits between the PWM pins and J7–J10 to inhibit outputs independently of firmware. Preserve the CMake hardware gate until the required independent interlock is designed and validated. A GPIO arming request alone cannot meet that requirement.
 
-### Power path and correction to the conversation excerpt
+### Power path and FRDM supply considerations
 
 J12-1 → D1 anode → D1 cathode/SYS-5V → J3-10 and the shield's 5 V loads. Ground returns through J12-2. The external source must be a regulated 5 V supply; D1 introduces a load-dependent drop, so SYS-5V will not necessarily be 5.0 V. Verify headroom at the host and attached receiver under load. The shield draws its 3.3 V rail from J3-8; it contains no LDO.
 
 **D1 blocks SYS-5V from feeding backward toward the UBEC input; it does not independently isolate USB VBUS.** The path from SYS-5V to USB is outside this diode. Simultaneous USB/UBEC use must be reviewed against the exact FRDM board schematic/revision and verified appropriately. This review does not claim that the host lacks its own isolation, only that the shield's diode alone does not prove it.
 
-The user's excerpt identifies J3-16 as the 5–9 V VIN path and notes unpopulated host regulator provisions at J22. NXP's publicly indexed Rev. 1 manual identifies J22 as a DNP 5 V regulator connector; the current manual page advertises Rev. 2.0 behind account access. Check the actual host revision before relying on detailed power routing. A 3S LiPo's full-charge voltage of 12.6 V exceeds the stated 5–9 V VIN range. Do not apply it directly to VIN or SYS-5V. The shield's J13 is a separate measurement input, not a board power input.
+J3-16 is labeled as the 5–9 V VIN path, and the host has unpopulated regulator provisions at J22. NXP's publicly indexed Rev. 1 manual identifies J22 as a DNP 5 V regulator connector; the current manual page advertises Rev. 2.0 behind account access. Check the actual host revision before relying on detailed power routing. A 3S LiPo's full-charge voltage of 12.6 V exceeds the stated 5–9 V VIN range. Do not apply it directly to VIN or SYS-5V. The shield's J13 is a separate measurement input, not a board power input.
 
 Route propulsion current directly between battery and ESCs through appropriately rated wiring/distribution. Use ESC signal and ground connections to the shield; its unused center connector pins do not provide BEC distribution. All desk actuator tests must be conducted with propellers removed, as the user specified.
 
@@ -98,45 +95,30 @@ D3/R6 indicate rail power, independently of firmware. C2/C3 provide bulk and hig
 
 ## Design-rule results
 
-Command run with KiCad CLI 10.0.8, using the matching project file:
+KiCad 10 GUI DRC was verified on 2026-12-13 with 0 errors, 0 unconnected pads, and 0 footprint errors. The project minimum clearance and track width are each 0.25 mm, and copper-to-edge clearance is 0.50 mm. The `.kicad_dru` file defines a 0.20 mm intra-footprint clearance exception for Q1's `TO-92_Inline` footprint. The project also retains 0.20 mm nominal clearance values in its netclass definitions; those are distinct from the 0.25 mm minimum rule and Q1's explicit local rule.
 
-```sh
-kicad-cli pcb drc --refill-zones --format json --exit-code-violations \
-  -o hardware/shield/reports/drc.json \
-  hardware/shield/FRDM-MCXA153__Shield_Template.kicad_pcb
-```
-
-| Result | Count | Meaning |
-|---|---:|---|
-| Error-severity violations | 0 | No configured geometric errors reported |
-| Unconnected items | 0 | No missing connections reported for existing net assignments |
-| `padstack` warnings | 64 | Header pad negative paste margin eliminates paste openings; review as through-hole assembly intent |
-| `lib_footprint_issues` warnings | 38 | Footprint libraries not registered in this environment; library comparison unavailable |
-
-Zone filling was performed in memory, without `--save-board`; original sources remain unchanged. DRC exit status is nonzero because warnings were included. The raw report is retained in `../reports/drc.json`. Configured default net clearance is 0.2 mm; some global minima, including minimum track width and clearance, are zero. Establish fabrication-specific minima rather than interpreting zero errors as manufacturer acceptance. The retained reports and their counts predate the Dec 13 project sync. The current schematic's J1-J4 values and footprints have been aligned to the PCB/BOM, but ERC/DRC were not rerun because `kicad-cli` is unavailable here. Do not treat the retained JSON or its historical warnings as verification of the current source. Review endpoint/label warnings against the intended netlist when rerunning; zero errors does not mean the circuit is complete. No hardware acceptance is implied.
+The retained `drc.json`, `drc_with_schematic.json`, and `erc.json` files are Linux KiCad CLI snapshots from Dec 12, 2026, and predate the Dec 13 routing update. Their violation and warning counts are historical, not current-source results. The board inventory JSON's source checksum does not match the current PCB. The current Windows workspace does not have `kicad-cli`, and a fresh schematic ERC result is not available. Zero DRC errors do not establish circuit completeness, manufacturer acceptance, or physical hardware operation.
 
 ## Priority actions
 
-1. Rerun ERC/DRC on the synced source; resolve any current warnings and compare intentional labels against actual connectivity.
+1. Run and record schematic ERC on the synced source; review any findings against the intended circuit and current connectivity.
 2. Verify D2's selected BAT85 manufacturer data, select actual module and connector order codes, and validate mechanical mating. Create a procurement BOM with tolerances and ratings.
 3. Confirm supply paths against the host schematic, decide the USB/UBEC operating policy and test supply levels under load. Specify battery sensing limits and off-state behavior.
 4. Use MCUXpresso Config Tools for the actual MCXA153 package to verify UART2 and all required SPI/I²C/ADC/GPIO functions; configure independent PWM channels, reconcile RGB peripheral usage and retain generated evidence. Config Tools was not run in this review.
 5. Implement and test sensors on the bench before enabling physical actuator code; add an independent actuator inhibit consistent with the existing HAL contract.
-6. Close DRC warnings in a configured KiCad installation, validate fabrication constraints and then review manufacturing output. No fabrication-ready release is declared here.
+6. Independently review the flat Gerber archive and fabricator constraints before ordering. The archive is prepared for prototype fabrication; no manufactured-board or assembly acceptance is claimed.
 
 ## Repository integration and delivery
 
-The root README preserves existing HIL instructions and safety scope. The Dec 13 KiCad project files were synced from `hardware/fc_shield_rev_a`; only connector value/footprint metadata was corrected in the schematic. No PCB copper routing, electrical connectivity, firmware, or CMake safety gate was changed. Existing reports, fabrication exports, and images still need revalidation against this source. `.kicad_prl` remains local.
+The root README preserves existing HIL instructions and safety scope. The Dec 13 KiCad project files were synced from `hardware/fc_shield_rev_a`; J1–J4 schematic connector values and footprints align with the PCB/BOM. The flat `gerber.zip` has been audited against the current board outline and drill requirements. The retained CLI reports and all images predate the current PCB; the inventory report also has a mismatched source checksum. No PCB source, Gerber, BOM, firmware, or CMake safety gate was changed during this documentation update. `.kicad_prl` is excluded as local editor state.
 
 This is a prepared repository review, not a verified fabrication or bench-operation release. The canonical source package is `hardware/shield/`.
 
 ## References
 
-- [Repository baseline](https://github.com/adhithiyasv/frdm-mcxa153-uav/tree/52f0b9011493b29b2c438748991c90c5c34eb39a).
-- [User-supplied Gemini link](https://share.gemini.google/xMryeBJZx0i4); body inaccessible, supplemented by the pasted excerpt in this conversation.
 - [NXP FRDM-MCXA153 quick-start guide](https://www.nxp.com/docs/en/quick-reference-guide/MCXA153QSG.pdf), header assignments.
 - [NXP current UM12012 landing page](https://www.nxp.com/document/preview/user-manual/UM12012), Rev. 2.0 metadata; full current manual requires account access.
 - [NXP-hosted indexed Rev. 1 manual](https://www.nxp.jp/docs/en/user-manual/UM12012.pdf), J22 DNP reference. Confirm revision against actual hardware.
-- [Vishay 1N5817/18/19 datasheet](https://www.vishay.com/docs/88525/1n5817.pdf), DO-41 package and diode characteristics.
+- [Vishay 1N5817/18/19 datasheet](https://www.vishay.com/docs/88525/1n5817.pdf), relevant to D1; D2 is BAT85 in a DO-35 footprint.
 
-Electrical-function explanations and calculations above are analysis of the supplied board; manufacturer links do not certify this shield design.
+Electrical-function explanations and calculations above are analysis of the current design; manufacturer links do not certify this shield.

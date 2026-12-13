@@ -19,7 +19,8 @@ Bare-metal Arm Cortex-M33 flight-controller firmware for the NXP FRDM-MCXA153, p
 | Retained live MCU evidence | COM5 at 115200 baud: **9/9 acceptance stages, 477 telemetry samples** |
 | Retained ELF provenance | SHA-256 `56D025F06E59615BDCABEED2F7897BFFD30302C482DE424FD9863FFB4BD9AA4D` |
 | Onboard RGB visualizer | Observed as Blue disarmed, Green armed, and Red ESTOP; visual status only, not propulsion actuation |
-| Shield PCB | Canonical 2-layer, 1.6 mm KiCad package with 38 footprints; 0 DRC/ERC errors, 102 DRC and 152 ERC warnings, plus 4 schematic parity warnings; pre-fabrication review only |
+| Shield PCB | 2-layer, 1.6 mm design; 38 footprints, 197 track segments, 5 vias, 91.44 × 54.61 mm outline; flat prototype Gerber package included |
+| Shield verification | KiCad 10 GUI DRC verified 2026-12-13: 0 errors, 0 unconnected pads, 0 footprint errors at 0.25 mm minimum clearance; physical fabrication and bench validation remain pending |
 | Physical aircraft | Not implemented or validated |
 
 The live COM5 run used scripted pilot setpoints and simulated onboard sensors; it is historical evidence for the retained ELF, not evidence that a later source or build is identical.
@@ -30,7 +31,8 @@ The live COM5 run used scripted pilot setpoints and simulated onboard sensors; i
 |---|---|
 | ![Shield 3D Isometric Render](hardware/shield/images/3dviewside.png) | ![Shield 2-Layer Routed PCB](hardware/shield/images/pcb.png) |
 
-*KiCad 3D render and 2-layer copper/silkscreen layout (pre-fabrication design; not an assembled-board photograph).*
+*Illustrative KiCad renders, not an assembled-board photograph. These images predate the Dec 13, 2026 PCB routing update.*
+
 ## System architecture
 
 ```mermaid
@@ -62,16 +64,17 @@ The 316 retained MCU deadline-miss counter increases are HIL transport/polling a
 ## Shield PCB
 
 - Two-copper-layer, 1.6 mm KiCad board with 38 footprints.
+- The flat `gerber.zip` contains all 9 required layers, 145 PTH drill hits, and four 3.2 mm NPTH mounting holes; it is prepared for Rev A prototype fabrication.
 - Interfaces external SPI IMU and I²C barometer modules, four ESC logic-signal connectors, ELRS UART, battery sensing, an arming-request switch, and a switched auxiliary load.
 - The board has no onboard regulator or propulsion-power distribution and provides no independent actuator inhibit.
-- The retained DRC/ERC reports predate the Dec 13 project sync and do not verify the current source; KiCad CLI was unavailable for a fresh run.
-- Fabrication or bench operation has not been validated.
+- The current board's KiCad 10 GUI DRC result is 0 errors, 0 unconnected pads, and 0 footprint errors. The retained CLI JSON reports predate the Dec 13 routing update; a current schematic ERC result is not available.
+- The Gerber package is prepared, but physical fabrication, assembly, and bench operation have not been completed.
 
-**Links:** [Shield package](hardware/shield/README.md) · [BOM](hardware/shield/BOM.csv) · [Connector pinout](hardware/shield/PINOUT.md) · [Component functions](hardware/shield/docs/component_functions.md) · [DRC/ERC reports](hardware/shield/reports/)
+**Links:** [Shield package](hardware/shield/README.md) · [Gerber archive](hardware/shield/gerber.zip) · [BOM](hardware/shield/BOM.csv) · [Connector pinout](hardware/shield/PINOUT.md) · [Component functions](hardware/shield/docs/component_functions.md) · [Historical DRC/ERC reports](hardware/shield/reports/)
 
 ## Engineering roadmap
 
-1. Re-run ERC/DRC on the synced Dec 13 shield source, resolve outstanding warnings, regenerate fabrication data, and independently review the exports.
+1. Run and record schematic ERC on the synced shield source, and independently review the verified Gerber package and fabrication constraints before ordering.
 2. Implement an independent hardware arming/ESTOP inhibit and prove fail-safe startup, reset, brownout, UART-loss, and watchdog behavior.
 3. Implement physical SPI IMU, I²C barometer, and ESC PWM HALs behind the existing abstraction boundaries.
 4. Replace or supplement main-loop polling with fixed-rate hardware-timer scheduling and DMA-backed peripheral transfers.
@@ -105,8 +108,9 @@ The 316 retained MCU deadline-miss counter increases are HIL transport/polling a
 │       └── run_hil_acceptance.py
 └── hardware/
     └── shield/
-        ├── *.kicad_sch, *.kicad_pcb, *.kicad_pro
+        ├── *.kicad_sch, *.kicad_pcb, *.kicad_pro, *.kicad_dru
         ├── BOM.csv
+        ├── gerber.zip
         ├── PINOUT.md
         ├── docs/
         ├── images/

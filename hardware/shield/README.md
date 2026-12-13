@@ -1,6 +1,6 @@
 # FRDM-MCXA153 shield hardware
 
-Two-layer development shield; physical operation unverified. Start with the [component functions](docs/component_functions.md), [pinout](PINOUT.md), [BOM](BOM.csv) and [bring-up checklist](BRINGUP_CHECKLIST.md).
+Two-layer Rev A development shield. The fabrication package is prepared for prototype manufacturing; physical fabrication, assembly, and operation remain unverified. Start with the [component functions](docs/component_functions.md), [pinout](PINOUT.md), [BOM](BOM.csv) and [bring-up checklist](BRINGUP_CHECKLIST.md).
 
 ## Fabrication status
 
@@ -8,12 +8,14 @@ Two-layer development shield; physical operation unverified. Start with the [com
 |---|---|
 | Copper / thickness | 2 layers / 1.6 mm |
 | Board outline | 91.44 mm x 54.61 mm (3.60 in x 2.15 in) |
-| Footprints / tracks / vias | 38 / 204 / 4 |
-| BOM | `BOM.csv`, 33 CSV data rows |
-| DRC / ERC | Not rerun on the Dec 13 source: `kicad-cli` is unavailable; retained JSON predates the current source |
-| Schematic parity | J1-J4 value and footprint fields now match the PCB/BOM; ERC has not been rerun |
+| Footprints / track segments / vias | 38 / 197 / 5 |
+| BOM | `BOM.csv`, 32 CSV data rows |
+| Flat fabrication archive | `gerber.zip`: 12 root-level entries, all 9 layers, 145 PTH hits, 4 × 3.2 mm NPTH mounting holes |
+| KiCad 10 GUI DRC | Verified 2026-12-13: 0 errors, 0 unconnected pads, 0 footprint errors |
+| Rule settings | 0.25 mm minimum clearance and track width; 0.50 mm copper-to-edge; Q1 local intra-footprint clearance 0.20 mm |
+| Schematic parity / ERC | All 38 references match PCB values and footprints, including J1–J4; no current ERC result is available |
 
-This package is not ready for unsolicited fabrication. The retained DRC/ERC JSON and warning counts describe an earlier source revision and are not evidence for the synced Dec 13 board. See `docs/PCB_ANALYSIS_REPORT.md`; regenerate reports with a compatible KiCad installation before relying on them.
+The flat Gerber archive is prepared for Rev A prototype fabrication. This does not claim the board has been manufactured, assembled, or electrically accepted. The DRC/ERC JSON snapshots in `reports/` predate the Dec 13 routing update; the KiCad 10 GUI DRC result above is the current verification record. See [the analysis report](docs/PCB_ANALYSIS_REPORT.md) for rule and provenance details.
 
 
 ## Files and placement
@@ -22,6 +24,7 @@ This package is not ready for unsolicited fabrication. The retained DRC/ERC JSON
 |---|---|
 | `README.md` at repository root | Updated project overview with all 38 component roles |
 | `hardware/shield/*.kicad_pcb`, `*.kicad_pro`, `*.kicad_sch`, `*.kicad_dru` | Dec 13 source project synced from `hardware/fc_shield_rev_a`; schematic connector metadata is aligned to the PCB/BOM |
+| `hardware/shield/gerber.zip` | Flat Rev A fabrication archive with 9 Gerber layers and PTH/NPTH drill files |
 | `hardware/shield/BOM.csv` | Supplied proposed parts list; verify packages, ratings and connector fit before ordering |
 | `hardware/shield/docs/PCB_ANALYSIS_REPORT.md` | Detailed technical notes and calculations |
 | `hardware/shield/docs/component_functions.md` | Individual component explanations |
@@ -29,16 +32,16 @@ This package is not ready for unsolicited fabrication. The retained DRC/ERC JSON
 | `hardware/shield/BRINGUP_CHECKLIST.md` | Practical assembly and test sequence |
 | `hardware/shield/docs/component_inventory.csv` | Footprint inventory, not a procurement BOM |
 | `hardware/shield/docs/pad_net_map.csv` | Exact pad-level connectivity data |
-| `hardware/shield/docs/BENCH_VALIDATION_PLAN.md` | Staged bench plan based on the supplied conversation |
-| `hardware/shield/images/` | Actual KiCad SVG plots and an annotated placement PNG |
-| `hardware/shield/reports/` | Machine-readable inventory and DRC evidence |
+| `hardware/shield/docs/BENCH_VALIDATION_PLAN.md` | Staged plan for future sensor, actuator, and mechanical validation |
+| `hardware/shield/images/` | Historical renders that predate the Dec 13 PCB routing update |
+| `hardware/shield/reports/` | Historical CLI JSON snapshots; not evidence for the current routed source |
 | `hardware/shield/scripts/` | Reproducible inventory and annotation generation |
 
-The source `.kicad_sch` and its separately supplied `BOM.csv` are included. Local `.kicad_prl` editor state is intentionally excluded. The BOM describes intended parts; verify every orderable part and footprint before purchase. Embedded footprints allow viewing the PCB, but footprint-library comparison needs the actual libraries installed/configured.
+The schematic and BOM agree with the PCB for all 38 references: D2 is BAT85, J15 is I2C_AUX, J16 is BUZZER_5V, and Q1 is PN2222A in `TO-92_Inline`. Verify every orderable part and footprint before purchase. Local `.kicad_prl` editor state is intentionally excluded. Embedded footprints allow viewing the PCB, but footprint-library comparison needs the actual libraries installed/configured.
 
 ## Reproduce the evidence
 
-From repository root, use a Python interpreter that can import KiCad's `pcbnew` module (the review used `/usr/bin/python3` on Linux). Matplotlib is needed only for the annotated placement image.
+From repository root, use a Python interpreter that can import KiCad's `pcbnew` module. Matplotlib is needed only for the annotated placement image. These scripts regenerate inventory and placement outputs; they do not update the fabrication archive.
 
 ```sh
 python3 hardware/shield/scripts/export_inventory.py
@@ -48,6 +51,6 @@ kicad-cli pcb export svg --layers F.Cu,F.SilkS,Edge.Cuts --fit-page-to-board --e
 kicad-cli pcb export svg --layers B.Cu,B.SilkS,Edge.Cuts --fit-page-to-board --exclude-drawing-sheet --mode-single -o hardware/shield/images/pcb-bottom.svg hardware/shield/FRDM-MCXA153__Shield_Template.kicad_pcb
 ```
 
-Bottom SVG uses top-view coordinates, not a mirrored underside photograph. DRC warnings produce a nonzero exit code. The commands do not intentionally save or reroute the PCB; do not add `--save-board` if preserving the submitted source. The report records environment-specific library warnings. Re-running in another installation may change those counts.
+Bottom SVG uses top-view coordinates, not a mirrored underside photograph. DRC warnings produce a nonzero exit code. The commands do not intentionally save or reroute the PCB; do not add `--save-board` if preserving the source. The `reports/` DRC/ERC JSON files are Linux KiCad CLI snapshots from Dec 12, 2026, before the Dec 13 routing update. The board inventory JSON has a source checksum that does not match the current PCB, despite its later file timestamp. `kicad-cli` is not installed in the current Windows workspace, so these snapshots have not been regenerated here. All images in `images/` also predate the current PCB timestamp.
 
-The schematic ERC reports 0 errors and 152 warnings (51 symbol libraries, 40 wire endpoints, 34 footprint links, 24 isolated labels, 3 local/global labels). PCB DRC reports 0 errors, 0 unconnected items and 102 warnings; schematic parity adds 4 header footprint-field warnings. Review the raw JSON in `reports/`. No physical-driver implementation, manufacturing output or flight-ready release is included. Existing firmware hardware-mode restrictions remain unchanged.
+KiCad 10 GUI DRC was verified on 2026-12-13 with 0 errors, 0 unconnected pads, and 0 footprint errors at 0.25 mm minimum clearance, with a 0.20 mm Q1 intra-footprint rule in `.kicad_dru`. The project rule file also sets 0.25 mm minimum track width and 0.50 mm copper-to-edge clearance. No current schematic ERC result is available. The Gerber archive is prepared for prototype fabrication, but physical fabrication, soldering, and bench bring-up remain pending. `FC_MODE=HARDWARE` remains intentionally gated until hardware bring-up and the independent actuator inhibit are verified.
