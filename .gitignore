@@ -45,8 +45,12 @@ Thumbs.db
 # KiCad local editor state, locks, and backups
 *.kicad_prl
 *.lck
+~*.lck
 *-backups/
 **/.history/
+fp-info-cache
+DRC*.rpt
+gerbers_out/
 
 # Reconciliation-only archive; not a canonical source package
 hardware/fc_shield_rev_a/

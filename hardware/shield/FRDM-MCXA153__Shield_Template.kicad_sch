@@ -35,7 +35,7 @@
 					)
 				)
 			)
-			(property "Footprint" ""
+			(property "Footprint" "Wavenumber:SSQ-106-03-T-D"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -216,7 +216,7 @@
 					)
 				)
 			)
-			(property "Footprint" ""
+			(property "Footprint" "Wavenumber:SSQ-108-03-T-D"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -374,7 +374,7 @@
 					)
 				)
 			)
-			(property "Footprint" ""
+			(property "Footprint" "Wavenumber:SSQ-108-03-T-D"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -561,7 +561,7 @@
 					)
 				)
 			)
-			(property "Footprint" ""
+			(property "Footprint" "FRDM-MCXA153__Shield_Template.PcbLib:SSQ-110-03-T-D"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -9399,7 +9399,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Value" "${ALTIUM_VALUE}"
+		(property "Value" "SSQ-106-03-T-D"
 			(at 137.16 193.04 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9975,7 +9975,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Value" "${ALTIUM_VALUE}"
+		(property "Value" "SSQ-108-03-T-D"
 			(at 138.43 144.78 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11084,7 +11084,7 @@
 				)
 			)
 		)
-		(property "Value" "Conn_01x02_Pin"
+		(property "Value" "BUZZER_5V"
 			(at 268.605 240.03 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11811,7 +11811,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Value" "${ALTIUM_VALUE}"
+		(property "Value" "SSQ-108-03-T-D"
 			(at 240.03 199.39 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12847,7 +12847,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "Conn_01x04"
+		(property "Value" "I2C_AUX"
 			(at 336.55 207.0099 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13022,7 +13022,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Value" "${ALTIUM_VALUE}"
+		(property "Value" "SSQ-110-03-T-D"
 			(at 240.03 148.59 0)
 			(show_name no)
 			(do_not_autoplace no)

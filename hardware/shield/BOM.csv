@@ -4,7 +4,10 @@ J2,1,SSQ-110-03-T-D (2x10 Female Header),FRDM-MCXA153__Shield_Template.PcbLib:SS
 J4,1,SSQ-106-03-T-D (2x6 Female Header),Wavenumber:SSQ-106-03-T-D,MCU Interface,FRDM-MCXA153 mating header (ADC0-A8 VBAT sense)
 J5,1,IMU_ICM42688P (1x7 Female Socket),Connector_PinSocket_2.54mm:PinSocket_1x07_P2.54mm_Vertical,Sensors (SPI1),ICM-42688-P 6-axis IMU breakout socket
 J6,1,BARO_BMP388 (1x4 Female Socket),Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical,Sensors (I2C0),BMP388 barometric altimeter breakout socket
-"J7, J8, J9, J10",4,ESC_M1..M4 (1x3 Male Header),Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,Actuators (PWM0),"Pin 1=PWM, Pin 2=NC (no BEC back-feed), Pin 3=GND"
+J7,1,ESC_M1 (1x3 Male Header),Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,Actuators (PWM0),"Pin 1=PWM, Pin 2=NC (no BEC back-feed), Pin 3=GND"
+J8,1,ESC_M2 (1x3 Male Header),Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,Actuators (PWM0),"Pin 1=PWM, Pin 2=NC (no BEC back-feed), Pin 3=GND"
+J9,1,ESC_M3 (1x3 Male Header),Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,Actuators (PWM0),"Pin 1=PWM, Pin 2=NC (no BEC back-feed), Pin 3=GND"
+J10,1,ESC_M4 (1x3 Male Header),Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,Actuators (PWM0),"Pin 1=PWM, Pin 2=NC (no BEC back-feed), Pin 3=GND"
 J11,1,RX_ELRS (1x4 Male Header),Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical,RC Telemetry (UART2),"5V, GND, UART2-RXD, UART2-TXD"
 J12,1,PWR_UBEC_5V (1x2 Male Header),Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,Power Input,External 5V UBEC input via D1 reverse-polarity diode
 J13,1,VBAT_SENSE (1x2 Male Header),Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,Battery Monitor,Raw LiPo pack tap (up to 4S / 16.8V nominal)

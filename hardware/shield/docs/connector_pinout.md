@@ -169,7 +169,7 @@ Automatically extracted from the supplied PCB. Net names describe design intent,
 | 1 | `LDO-3V3` |
 | 2 | `/P3-15{slash}GPIO` |
 
-## J15 — Conn_01x04
+## J15 — I2C_AUX
 
 | Pad | PCB net |
 |---|---|
@@ -178,7 +178,7 @@ Automatically extracted from the supplied PCB. Net names describe design intent,
 | 3 | `/P1-8{slash}SDA0` |
 | 4 | `/P1-9{slash}SCL0` |
 
-## J16 — Conn_01x02_Pin
+## J16 — BUZZER_5V
 
 | Pad | PCB net |
 |---|---|

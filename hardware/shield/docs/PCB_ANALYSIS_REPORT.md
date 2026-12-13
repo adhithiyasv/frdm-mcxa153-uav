@@ -88,7 +88,7 @@ R3 = 100 kΩ, R4 = 20 kΩ:
 
 Set resistor tolerances, ADC reference range, acquisition time, leakage budget, calibration and acceptable transient conditions before defining a supported battery specification. The relatively high divider resistance can matter for a sampling ADC and diode leakage.
 
-D2 conducts from the ADC node toward the 3.3 V rail if forward biased. Its clamp voltage depends on current and temperature and lies above that rail, not exactly at 3.3 V. Injection limits, negative excursions and a battery connected while the host is off require review; D2 can inject into an unpowered rail. The selected value is `1N5819`, but its footprint is `D_DO-35_SOD27_P7.62mm_Horizontal`; the referenced Vishay part uses DO-41. Resolve the exact part/package combination before procurement, rather than silently substituting a diode.
+D2 conducts from the ADC node toward the 3.3 V rail if forward biased. Its clamp voltage depends on current and temperature and lies above that rail, not exactly at 3.3 V. Injection limits, negative excursions and a battery connected while the host is off require review; D2 can inject into an unpowered rail. The current schematic, PCB and BOM specify BAT85 in a DO-35 footprint. Verify the selected manufacturer's leakage, current, and package specifications before procurement.
 
 ### Auxiliary load and indication
 
@@ -113,12 +113,12 @@ kicad-cli pcb drc --refill-zones --format json --exit-code-violations \
 | `padstack` warnings | 64 | Header pad negative paste margin eliminates paste openings; review as through-hole assembly intent |
 | `lib_footprint_issues` warnings | 38 | Footprint libraries not registered in this environment; library comparison unavailable |
 
-Zone filling was performed in memory, without `--save-board`; original sources remain unchanged. DRC exit status is nonzero because warnings were included. The raw report is retained in `../reports/drc.json`. Configured default net clearance is 0.2 mm; some global minima, including minimum track width and clearance, are zero. Establish fabrication-specific minima rather than interpreting zero errors as manufacturer acceptance. After the schematic arrived, ERC returned 0 errors and 152 warnings: 51 symbol-library issues, 40 unconnected wire endpoints, 34 footprint-link issues, 24 isolated-pin labels and 3 local/global label duplicates. The separate `drc_with_schematic.json` run additionally found 4 header symbol/footprint mismatches because J1–J4 symbols have blank footprint fields. Review the endpoint/label warnings against the intended netlist; zero errors does not mean the circuit is complete. No hardware acceptance is implied.
+Zone filling was performed in memory, without `--save-board`; original sources remain unchanged. DRC exit status is nonzero because warnings were included. The raw report is retained in `../reports/drc.json`. Configured default net clearance is 0.2 mm; some global minima, including minimum track width and clearance, are zero. Establish fabrication-specific minima rather than interpreting zero errors as manufacturer acceptance. The retained reports and their counts predate the Dec 13 project sync. The current schematic's J1-J4 values and footprints have been aligned to the PCB/BOM, but ERC/DRC were not rerun because `kicad-cli` is unavailable here. Do not treat the retained JSON or its historical warnings as verification of the current source. Review endpoint/label warnings against the intended netlist when rerunning; zero errors does not mean the circuit is complete. No hardware acceptance is implied.
 
 ## Priority actions
 
-1. Resolve the supplied schematic ERC warnings and the four header footprint-field mismatches; register the missing libraries and compare intentional labels against actual connectivity.
-2. Resolve D2's package, select actual module and connector order codes, and validate mechanical mating. Create a procurement BOM with tolerances and ratings.
+1. Rerun ERC/DRC on the synced source; resolve any current warnings and compare intentional labels against actual connectivity.
+2. Verify D2's selected BAT85 manufacturer data, select actual module and connector order codes, and validate mechanical mating. Create a procurement BOM with tolerances and ratings.
 3. Confirm supply paths against the host schematic, decide the USB/UBEC operating policy and test supply levels under load. Specify battery sensing limits and off-state behavior.
 4. Use MCUXpresso Config Tools for the actual MCXA153 package to verify UART2 and all required SPI/I²C/ADC/GPIO functions; configure independent PWM channels, reconcile RGB peripheral usage and retain generated evidence. Config Tools was not run in this review.
 5. Implement and test sensors on the bench before enabling physical actuator code; add an independent actuator inhibit consistent with the existing HAL contract.
@@ -126,7 +126,7 @@ Zone filling was performed in memory, without `--save-board`; original sources r
 
 ## Repository integration and delivery
 
-The updated root README preserves existing HIL instructions and reported results, adds all component descriptions and links to hardware evidence, and reconciles the two-layer plan. No firmware, pin configuration, CMake gate, source schematic or source PCB routing was changed. New files are under `hardware/shield/`; its README describes each directory and reproduction steps. `.kicad_prl` stays local. No photos were available, so real KiCad SVG plots and a clearly labeled coordinate-derived annotation image are supplied.
+The root README preserves existing HIL instructions and safety scope. The Dec 13 KiCad project files were synced from `hardware/fc_shield_rev_a`; only connector value/footprint metadata was corrected in the schematic. No PCB copper routing, electrical connectivity, firmware, or CMake safety gate was changed. Existing reports, fabrication exports, and images still need revalidation against this source. `.kicad_prl` remains local.
 
 This is a prepared repository review, not a verified fabrication or bench-operation release. The canonical source package is `hardware/shield/`.
 

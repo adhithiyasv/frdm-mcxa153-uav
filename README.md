@@ -64,14 +64,14 @@ The 316 retained MCU deadline-miss counter increases are HIL transport/polling a
 - Two-copper-layer, 1.6 mm KiCad board with 38 footprints.
 - Interfaces external SPI IMU and I²C barometer modules, four ESC logic-signal connectors, ELRS UART, battery sensing, an arming-request switch, and a switched auxiliary load.
 - The board has no onboard regulator or propulsion-power distribution and provides no independent actuator inhibit.
-- Pre-fabrication status: 0 DRC/ERC errors, but 102 DRC warnings, 152 ERC warnings, and 4 J1-J4 schematic-footprint parity warnings require review.
+- The retained DRC/ERC reports predate the Dec 13 project sync and do not verify the current source; KiCad CLI was unavailable for a fresh run.
 - Fabrication or bench operation has not been validated.
 
 **Links:** [Shield package](hardware/shield/README.md) · [BOM](hardware/shield/BOM.csv) · [Connector pinout](hardware/shield/PINOUT.md) · [Component functions](hardware/shield/docs/component_functions.md) · [DRC/ERC reports](hardware/shield/reports/)
 
 ## Engineering roadmap
 
-1. Resolve the pre-fabrication KiCad warnings and D2/footprint mismatch, regenerate a single board revision, and independently review fabrication data.
+1. Re-run ERC/DRC on the synced Dec 13 shield source, resolve outstanding warnings, regenerate fabrication data, and independently review the exports.
 2. Implement an independent hardware arming/ESTOP inhibit and prove fail-safe startup, reset, brownout, UART-loss, and watchdog behavior.
 3. Implement physical SPI IMU, I²C barometer, and ESC PWM HALs behind the existing abstraction boundaries.
 4. Replace or supplement main-loop polling with fixed-rate hardware-timer scheduling and DMA-backed peripheral transfers.

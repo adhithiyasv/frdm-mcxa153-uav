@@ -1,0 +1,4 @@
+(version 1)
+(rule "Q1_TO92_inline_pads"
+    (constraint clearance (min 0.20mm))
+    (condition "A.Reference == 'Q1' && B.Reference == 'Q1'"))

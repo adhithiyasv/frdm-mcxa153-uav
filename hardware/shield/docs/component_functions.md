@@ -1,6 +1,6 @@
 # Component functions
 
-All 38 footprint references are covered below. Functions are inferred from pad-net connectivity and component values; they have not been confirmed against the missing schematic or assembled hardware. Connectors named after sensors are interfaces to external modules, not sensor ICs.
+All 38 footprint references are covered below. Component values and footprints are cross-checked against the current schematic and PCB; functional descriptions are inferred from connectivity and have not been confirmed on assembled hardware. Connectors named after sensors are interfaces to external modules, not sensor ICs.
 
 | Reference | PCB value | Function and interaction |
 |---|---|---|
@@ -10,7 +10,7 @@ All 38 footprint references are covered below. Functions are inferred from pad-n
 | C4 | 100nF | 100 nF capacitor across LDO-3V3 and ground near the IMU interface. Supplements external-module decoupling; it does not replace the sensor manufacturer’s local bypass requirements. |
 | C5 | 100nF | 100 nF capacitor across LDO-3V3 and ground near the I²C interface region. Supplements 3.3 V rail bypassing for attached modules. |
 | D1 | 1N5819 | 1N5819 series Schottky diode, anode at J12 input and cathode at SYS-5V. Provides a directional input path and reverse-polarity blocking in this branch, with a load-dependent voltage drop. It is not regulation, a fuse, or complete multi-source power isolation. |
-| D2 | 1N5819 | 1N5819-labeled upper clamp diode, anode at the battery ADC node and cathode at LDO-3V3. Can conduct into the 3.3 V rail during overvoltage or with that rail off. It is not a precision 3.3 V clamp. The selected DO-35 footprint conflicts with the DO-41 package of the referenced Vishay 1N5819; choose an exact part and matching footprint. |
+| D2 | BAT85 | BAT85 DO-35 Schottky upper clamp diode, anode at the battery ADC node and cathode at LDO-3V3. Can conduct into the 3.3 V rail during overvoltage or with that rail off. It is not a precision 3.3 V clamp; verify leakage, injection limits, and off-state behavior against the selected BAT85 manufacturer. |
 | D3 | LED | 3 mm LED from the R6 output to ground. Indicates SYS-5V presence. LED color/forward voltage is not specified and must be selected before calculating exact current. |
 | D4 | 1N4148 | 1N4148 diode across J16: cathode at SYS-5V, anode at the switched collector. Provides a flyback-current path if the external load is inductive. Verify current and energy suitability for the actual load. |
 | H1 | Mechanical_MountingHole | 3.2 mm M3 mounting hole for mechanical fixing. No electrical net. Check standoff height, underside clearance and mating-header alignment; the hole does not provide an electrical ground connection. |
@@ -31,8 +31,8 @@ All 38 footprint references are covered below. Functions are inferred from pad-n
 | J12 | PWR_UBEC_5V | External regulated 5 V UBEC input. Pad 1 feeds D1 anode; pad 2 is ground. The UBEC is external, not implemented on this shield. This connector is not a direct battery input. |
 | J13 | VBAT_SENSE | Battery-voltage measurement input: pad 1 feeds R3, pad 2 ground. Carries the sense signal into the divider, not propulsion current. Battery chemistry/cell count and maximum voltage are not specified. |
 | J14 | ARM_SWITCH | Arming-request switch connector. Closing an external switch connects 3.3 V to P3_15; R5 pulls the input low when open. This does not physically inhibit ESC outputs or satisfy the firmware requirement for an independent hardware interlock. |
-| J15 | Conn_01x04 | General I²C expansion connector with the same 3.3 V, ground, SDA and SCL nets as J6. Shares R1/R2 and bus bandwidth; additional devices must have compatible voltage, distinct addresses and suitable total pull-up resistance. |
-| J16 | Conn_01x02_Pin | Two-pin switched-load connector: SYS-5V and Q1 collector. Inferred intended use is a buzzer or other small load. No buzzer element is present; load voltage/current and whether it needs a tone waveform remain unspecified. |
+| J15 | I2C_AUX | General I²C expansion connector with the same 3.3 V, ground, SDA and SCL nets as J6. Shares R1/R2 and bus bandwidth; additional devices must have compatible voltage, distinct addresses and suitable total pull-up resistance. |
+| J16 | BUZZER_5V | Two-pin switched-load connector: SYS-5V and Q1 collector. Inferred intended use is a buzzer or other small load. No buzzer element is present; load voltage/current and whether it needs a tone waveform remain unspecified. |
 | Q1 | PN2222A | PN2222A NPN low-side switch: PCB pad 1 ground/emitter, pad 2 base, pad 3 collector/J16 return. R7 controls base drive, R8 defaults it off and D4 clamps inductive flyback. Confirm the exact manufacturer’s lead order against the TO-92 footprint before assembly. |
 | R1 | 4.7k | 4.7 kΩ SDA pull-up to LDO-3V3. Establishes the I²C high level for J6 and J15. Parallel pull-ups on breakout boards change the effective resistance. |
 | R2 | 4.7k | 4.7 kΩ SCL pull-up to LDO-3V3. Works with bus capacitance to determine rise time. Verify both pull-ups against the chosen clock rate and module wiring. |
