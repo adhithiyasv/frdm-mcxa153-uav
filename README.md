@@ -27,11 +27,11 @@ The live COM5 run used scripted pilot setpoints and simulated onboard sensors; i
 
 ## Shield PCB preview
 
-| KiCad 3D Render (Isometric) | 2-Layer Routed Layout |
-|---|---|
-| ![Shield 3D Isometric Render](hardware/shield/images/3dviewside.png) | ![Shield 2-Layer Routed PCB](hardware/shield/images/pcb.png) |
+| KiCad 3D Render (Isometric) | KiCad 3D Render (Top) | 2-Layer Routed Layout |
+|---|---|---|
+| ![Shield 3D Isometric Render](hardware/shield/images/3dsideview.png) | ![Shield 3D Top Render](hardware/shield/images/3dtopview.png) | ![Shield 2-Layer Routed PCB](hardware/shield/images/pcb.png) |
 
-*Illustrative KiCad renders, not an assembled-board photograph. These images predate the Dec 13, 2026 PCB routing update.*
+*Illustrative KiCad renders, not assembled-board photographs. The three PNGs were refreshed on 2026-12-13 after the Dec 13 PCB routing update; no SVG or placement image is retained in the current package.*
 
 ## System architecture
 

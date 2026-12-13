@@ -19,10 +19,10 @@ The current shield is a **two-layer add-on board**. The design is prepared for R
 | Current `.kicad_sch` and `BOM.csv` | All 38 references match PCB values and footprints; J1–J4 connector fields align | BOM remains a proposed parts list; verify orderable parts and ratings |
 | `gerber.zip` | 12 flat archive entries; all 9 layers; 145 PTH hits; four 3.2 mm NPTH holes; verified board outline | Fabrication files do not establish that a board has been manufactured or electrically tested |
 | KiCad 10 GUI DRC result | Verified 2026-12-13: 0 errors, 0 unconnected pads, 0 footprint errors | Physical assembly and electrical operation remain unverified |
-| Retained reports and images | Files and timestamps inspected against the current PCB | DRC/ERC CLI JSON snapshots predate the routing update; all images predate the current PCB timestamp |
+| Retained reports and images | Files and timestamps inspected against the current PCB | DRC/ERC CLI JSON snapshots predate the routing update; the three PNG renders were refreshed after it |
 | Firmware and CMake configuration | `FC_MODE=HARDWARE` remains blocked; firmware is HIL-only | No physical sensor or actuator validation is claimed |
 
-Exact sensor breakout models, assembled-board photographs, fabricated samples, oscilloscope captures, and a Config Tools export are not available. A current schematic ERC result is also not available. `reports/drc.json`, `drc_with_schematic.json`, and `erc.json` are Dec 12 Linux KiCad CLI snapshots predating the Dec 13 routing update. `board_inventory.json` has a source checksum that does not match the current PCB despite its later timestamp. KiCad CLI is not installed in the current Windows workspace, so these reports were not regenerated. The images in `images/` likewise predate the current PCB timestamp.
+Exact sensor breakout models, assembled-board photographs, fabricated samples, oscilloscope captures, and a Config Tools export are not available. A current schematic ERC result is also not available. `reports/drc.json`, `drc_with_schematic.json`, and `erc.json` are Dec 12 Linux KiCad CLI snapshots predating the Dec 13 routing update. `board_inventory.json` has a source checksum that does not match the current PCB despite its later timestamp. KiCad CLI is not installed in the current Windows workspace, so these reports have not been regenerated. The retained `3dsideview.png`, `3dtopview.png`, and `pcb.png` PNGs were refreshed on 2026-12-13 after the PCB update. No SVG or placement image is retained in the current package.
 
 ## Board facts
 
@@ -110,7 +110,7 @@ The retained `drc.json`, `drc_with_schematic.json`, and `erc.json` files are Lin
 
 ## Repository integration and delivery
 
-The root README preserves existing HIL instructions and safety scope. The Dec 13 KiCad project files were synced from `hardware/fc_shield_rev_a`; J1–J4 schematic connector values and footprints align with the PCB/BOM. The flat `gerber.zip` has been audited against the current board outline and drill requirements. The retained CLI reports and all images predate the current PCB; the inventory report also has a mismatched source checksum. No PCB source, Gerber, BOM, firmware, or CMake safety gate was changed during this documentation update. `.kicad_prl` is excluded as local editor state.
+The root README preserves existing HIL instructions and safety scope. The Dec 13 KiCad project files were synced from `hardware/fc_shield_rev_a`; J1–J4 schematic connector values and footprints align with the PCB/BOM. The flat `gerber.zip` has been audited against the current board outline and drill requirements. The retained CLI reports predate the current PCB, while the three PNG renders are newer; the inventory report also has a mismatched source checksum. No PCB source, Gerber, BOM, firmware, or CMake safety gate was changed during this documentation update. `.kicad_prl` is excluded as local editor state.
 
 This is a prepared repository review, not a verified fabrication or bench-operation release. The canonical source package is `hardware/shield/`.
 
