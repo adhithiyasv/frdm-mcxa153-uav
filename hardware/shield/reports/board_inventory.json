@@ -1,19 +1,19 @@
 {
   "source": "FRDM-MCXA153__Shield_Template.kicad_pcb",
-  "sha256": "20ead2868d1ae7ec99ae1c5c792e82768e1d6b1b3bea25a9fb3a89998eb83de6",
+  "sha256": "acd9c657d4d79c3f06d0ac5251f7bdb7e0574fd99010afa3623dd80fbe9ad876",
   "copper_layers": 2,
   "thickness_mm": 1.6,
   "footprint_count": 38,
-  "track_segments": 204,
-  "vias": 4,
+  "track_segments": 197,
+  "vias": 5,
   "named_nets": 71,
   "copper_zones": 1,
   "rule_areas": 16,
   "outline_bbox_mm": [
-    102.7811,
-    77.6986,
-    91.44,
-    54.61
+    102.7561,
+    77.6736,
+    91.49,
+    54.66
   ],
   "footprints": [
     {
@@ -144,7 +144,7 @@
     },
     {
       "reference": "D2",
-      "value": "1N5819",
+      "value": "BAT85",
       "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
       "x_mm": 181.2691,
       "y_mm": 114.0666,
@@ -882,31 +882,31 @@
       "value": "RX_ELRS",
       "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
       "x_mm": 175.7691,
-      "y_mm": 90.8266,
+      "y_mm": 94.3266,
       "pads": [
         {
           "number": "1",
           "net": "SYS-5V",
           "x_mm": 175.7691,
-          "y_mm": 90.8266
+          "y_mm": 94.3266
         },
         {
           "number": "2",
           "net": "GND",
           "x_mm": 175.7691,
-          "y_mm": 93.3666
+          "y_mm": 96.8666
         },
         {
           "number": "3",
           "net": "/P1-4{slash}UART2-RXD",
           "x_mm": 175.7691,
-          "y_mm": 95.9066
+          "y_mm": 99.4066
         },
         {
           "number": "4",
           "net": "/P1-5{slash}UART2-TXD",
           "x_mm": 175.7691,
-          "y_mm": 98.4466
+          "y_mm": 101.9466
         }
       ]
     },
@@ -956,26 +956,26 @@
       "reference": "J14",
       "value": "ARM_SWITCH",
       "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
-      "x_mm": 153.2691,
-      "y_mm": 88.9466,
+      "x_mm": 166.2691,
+      "y_mm": 89.4466,
       "pads": [
         {
           "number": "1",
           "net": "LDO-3V3",
-          "x_mm": 153.2691,
-          "y_mm": 88.9466
+          "x_mm": 166.2691,
+          "y_mm": 89.4466
         },
         {
           "number": "2",
           "net": "/P3-15{slash}GPIO",
-          "x_mm": 153.2691,
-          "y_mm": 91.4866
+          "x_mm": 166.2691,
+          "y_mm": 91.9866
         }
       ]
     },
     {
       "reference": "J15",
-      "value": "Conn_01x04",
+      "value": "I2C_AUX",
       "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
       "x_mm": 106.7691,
       "y_mm": 87.4466,
@@ -1008,7 +1008,7 @@
     },
     {
       "reference": "J16",
-      "value": "Conn_01x02_Pin",
+      "value": "BUZZER_5V",
       "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
       "x_mm": 109.7691,
       "y_mm": 117.9466,
@@ -1142,20 +1142,20 @@
       "reference": "R5",
       "value": "10k",
       "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
-      "x_mm": 139.1091,
-      "y_mm": 88.4466,
+      "x_mm": 180.1091,
+      "y_mm": 88.9466,
       "pads": [
         {
           "number": "1",
           "net": "/P3-15{slash}GPIO",
-          "x_mm": 139.1091,
-          "y_mm": 88.4466
+          "x_mm": 180.1091,
+          "y_mm": 88.9466
         },
         {
           "number": "2",
           "net": "GND",
-          "x_mm": 149.2691,
-          "y_mm": 88.4466
+          "x_mm": 190.2691,
+          "y_mm": 88.9466
         }
       ]
     },

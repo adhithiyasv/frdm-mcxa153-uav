@@ -206,6 +206,7 @@ const state = {
   controllerState: null,
   failsafe: null,
   cameraMode: "orbit",
+  cameraTransition: false,
   rttMs: null,
 };
 
@@ -432,6 +433,7 @@ resize();
 
 function selectView(mode) {
   state.cameraMode = mode;
+  state.cameraTransition = true;
   document.querySelectorAll("[data-view]").forEach((button) => {
     button.classList.toggle("active", button.dataset.view === mode);
   });
@@ -445,6 +447,9 @@ document.querySelector("#resetCamera").addEventListener("click", () => {
   orbit.target.set(0, 0, 0);
   camera.position.copy(cameraOffsets.orbit);
   orbit.update();
+});
+orbit.addEventListener("start", () => {
+  state.cameraTransition = false;
 });
 
 function updateDropLine() {
@@ -476,13 +481,21 @@ function animate(now) {
   });
   updateDropLine();
 
-  const offset = cameraOffsets[state.cameraMode];
-  const cameraGoal = state.cameraMode === "follow" ?
-    drone.position.clone().add(offset) : offset;
-  const targetGoal = state.cameraMode === "follow" ?
-    drone.position : new THREE.Vector3(0, 0, 0);
-  camera.position.lerp(cameraGoal, blend);
-  orbit.target.lerp(targetGoal, blend);
+  if (state.cameraMode === "follow") {
+    const offset = cameraOffsets.follow;
+    const cameraGoal = drone.position.clone().add(offset);
+    camera.position.lerp(cameraGoal, blend);
+    orbit.target.lerp(drone.position, blend);
+  } else if (state.cameraTransition) {
+    const offset = cameraOffsets[state.cameraMode];
+    camera.position.lerp(offset, blend);
+    orbit.target.lerp(new THREE.Vector3(0, 0, 0), blend);
+    if (camera.position.distanceTo(offset) < 0.01) {
+      camera.position.copy(offset);
+      orbit.target.set(0, 0, 0);
+      state.cameraTransition = false;
+    }
+  }
   orbit.update();
   renderer.render(scene, camera);
 }

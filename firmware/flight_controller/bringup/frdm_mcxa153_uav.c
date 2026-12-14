@@ -293,6 +293,12 @@ static void hil_write_i16_scaled(uint8_t *destination, float value, float scale)
 {
     float scaled = value * scale;
     int32_t rounded;
+    if (!isfinite(scaled))
+    {
+        destination[0] = 0U;
+        destination[1] = 0U;
+        return;
+    }
     if (scaled > 32767.0f) scaled = 32767.0f;
     if (scaled < -32768.0f) scaled = -32768.0f;
     rounded = (int32_t)((scaled >= 0.0f) ? (scaled + 0.5f) : (scaled - 0.5f));
@@ -443,7 +449,7 @@ static void poll_uart(void)
             s_hilExpectedLength = 0U;
             s_hilFrameActive = false;
             s_rxOverflow = false;
-            s_rxDiscarding = true;
+            s_rxDiscarding = s_controller.hilMode ? false : true;
             FLIGHT_CONTROLLER_HandleInvalid(&s_controller);
             update_status_led();
             {

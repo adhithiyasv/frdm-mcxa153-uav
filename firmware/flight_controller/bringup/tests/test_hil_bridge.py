@@ -538,6 +538,35 @@ class HilBridgeTests(unittest.TestCase):
                     for commands in applied_motor_commands),
                 "decoded MCU motor feedback was not applied to VirtualQuadcopter.step",
             )
+            header = rows[0]
+            pilot_rows = [row for row in rows[1:] if row[1] == "PILOT_SETPOINT_TX"]
+            sequence_index = header.index("pilot_frame_sequence")
+            timestamp_index = header.index("pilot_frame_timestamp_ms")
+            self.assertTrue(pilot_rows)
+            self.assertTrue(all(row[sequence_index] for row in pilot_rows))
+            self.assertTrue(all(row[timestamp_index] for row in pilot_rows))
+
+    def test_mock_mcu_quad_x_differential_signs(self):
+        mcu = MockMcuSerial()
+        mcu._calibrated = True
+        mcu._armed = True
+        mcu._estop = False
+        mcu._pilot = (100.0, 0.0, 0.0, 500.0, 0)
+        mcu._update_motors()
+        roll = mcu._motors
+        mcu._pilot = (0.0, 100.0, 0.0, 500.0, 0)
+        mcu._update_motors()
+        pitch = mcu._motors
+        mcu._pilot = (0.0, 0.0, 100.0, 500.0, 0)
+        mcu._update_motors()
+        yaw = mcu._motors
+
+        self.assertGreater(roll[0], roll[1])
+        self.assertGreater(roll[3], roll[2])
+        self.assertGreater(pitch[0], pitch[2])
+        self.assertGreater(pitch[1], pitch[3])
+        self.assertGreater(yaw[0], yaw[1])
+        self.assertGreater(yaw[2], yaw[3])
 
     def test_mock_mcu_calibrates_arms_and_returns_nonzero_motor_telemetry(self):
         mcu = MockMcuSerial()

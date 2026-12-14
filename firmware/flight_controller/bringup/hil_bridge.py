@@ -51,7 +51,6 @@ PHYSICS_STEP_S = 0.002
 MAX_PHYSICS_CATCHUP_STEPS = 16
 SENSOR_TX_PERIOD_S = 0.01
 PILOT_TX_PERIOD_S = 0.02
-PHONE_TIMEOUT_S = 0.5
 WEB_CONTROLLER_TIMEOUT_S = 0.25
 MCU_TIMEOUT_S = 0.5
 SENSOR_TIMEOUT_S = 0.15
@@ -512,10 +511,10 @@ class MockMcuSerial:
         pitch_mix = pitch / 6000.0 * 100.0
         yaw_mix = yaw / 5000.0 * 100.0
         mixed = (
-            collective + pitch_mix + roll_mix - yaw_mix,
-            collective + pitch_mix - roll_mix + yaw_mix,
-            collective - pitch_mix + roll_mix + yaw_mix,
-            collective - pitch_mix - roll_mix - yaw_mix,
+            collective + roll_mix + pitch_mix + yaw_mix,
+            collective - roll_mix + pitch_mix - yaw_mix,
+            collective - roll_mix - pitch_mix + yaw_mix,
+            collective + roll_mix - pitch_mix - yaw_mix,
         )
         self._motors = tuple(max(0, min(1000, round(value))) for value in mixed)
 
@@ -1231,8 +1230,6 @@ def run_hil(
                         web_arm_sent_at = None
                         web_arm_blocked = True
                     last_serial_generation = generation
-                controller_error: str | None = None
-                controller_health: dict[str, Any] = {"source": "WEB CONTROLLER"}
                 while True:
                     pilot_message = dashboard.get_pilot_message()
                     if pilot_message is None:
@@ -1604,7 +1601,6 @@ def run_hil(
                     bridge_arm_permitted = False
                     controller_stale_disarmed = True
                     try:
-                        loop_waiter = HighResolutionWait()
                         _queue_serial_write(outgoing, encode_command(
                             command_sequence,
                             int((now - sim_origin) * 1000) & 0xFFFFFFFF,
@@ -1728,14 +1724,14 @@ def run_hil(
                             altitude_hold=altitude_hold,
                             altitude_m=altitude_target_m,
                         )
-                        _queue_serial_write(outgoing, encode_pilot(
-                            pilot_sequence,
-                            int(state.timestamp_s * 1000) & 0xFFFFFFFF,
-                            latest_setpoint,
-                        ))
                         pilot_timestamp_ms = int(
                             state.timestamp_s * 1000
                         ) & 0xFFFFFFFF
+                        _queue_serial_write(outgoing, encode_pilot(
+                            pilot_sequence,
+                            pilot_timestamp_ms,
+                            latest_setpoint,
+                        ))
                         log_event(
                             "PILOT_SETPOINT_TX",
                             source="WEB CONTROLLER",
@@ -1743,6 +1739,8 @@ def run_hil(
                             commands_value=motor_commands,
                             mcu_armed=bool(telemetry and telemetry.armed),
                             failsafe="CLEAR" if controller_fresh and mcu_fresh else "STALE",
+                            pilot_frame_sequence=pilot_sequence,
+                            pilot_frame_timestamp_ms=pilot_timestamp_ms,
                         )
                         pilot_sequence = (pilot_sequence + 1) & 0xFFFF
                         last_pilot_tx = sim_time
@@ -1781,7 +1779,6 @@ def run_hil(
                             "controller_connected": web_controller_connected,
                             "controller_age_ms": web_input.age_ms(now),
                             "controller_rtt_ms": dashboard.get_pilot_rtt_ms(),
-                            "controller_error": controller_error,
                             "mcu_connected": mcu_fresh,
                             "mcu_calibrated": bool(telemetry and telemetry.calibrated),
                             "mcu_sensor_valid": (

@@ -1,52 +1,80 @@
-# FRDM-MCXA153 UAV Bringup
+# Firmware and HIL bring-up
 
-## Status
+The FRDM-MCXA153 runs the controller in `FC_MODE=HIL`. The Python host supplies virtual sensor data, runs the 6-DoF plant, and exchanges binary UART frames with the MCU. Hardware mode stays rejected until physical sensor and ESC HALs and an independently validated actuator inhibit/ESTOP exist.
 
-Bare-metal Cortex-M33 flight-control firmware provides numerical control, a virtual 6-DoF HIL plant, binary UART framing, and a browser/mobile touch controller. `FC_MODE=HARDWARE` remains blocked in CMake until independent hardware arming and actuator validation exist.
+## Code map
 
-## Hardware evidence
+| File | Role |
+|---|---|
+| `frdm_mcxa153_uav.c` | Startup, UART polling, binary/ASCII dispatch, telemetry, and status LED |
+| `flight_controller.c` | Sensor-to-control pipeline, arming, altitude hold, failsafes, and motor commands |
+| `imu_processing.c` | Ten-sample stationary calibration and complementary roll/pitch estimation |
+| `pid.c`, `motor_mixer.c` | Bounded PID loops and normalized Quad-X mixing |
+| `sensor_hal_hil.c`, `actuator_hal_hil.c` | Virtual IMU conversion and numerical command gate; no physical sensor/PWM driver |
+| `hil_protocol.c`, `hil_protocol.py` | Version-1 binary frame encode/decode |
+| `hil_bridge.py` | Serial bridge, 6-DoF plant, pilot forwarding, logging, and replay |
+| `dashboard_server.py` | HTTP/WebSocket observer and pilot controller |
+| `simulation/` | Virtual sensors, rigid-body, ESC, motor, propeller, and replay models |
 
-The flashed `frdm_mcxa153_uav.elf` remains byte-for-byte unchanged and is bound to SHA-256 `56D025F06E59615BDCABEED2F7897BFFD30302C482DE424FD9863FFB4BD9AA4D`. The live COM5 run on 2026-12-11 passed **9/9 checks across 477 samples**:
+## Control path
 
-- 7.56 ms best SYNC RTT; 3.78 ms uncertainty
-- 14.04 ms mean host RTT; 14.56 ms p99
-- 7.02 ms mean ingress age
-- 896 us mean MCU compute; 997 us maximum
-- 0.274 m hover error
-- disturbance recovery 2.12 deg to 0.44 deg
-- `SENSOR_STALE` disarms all motor outputs
-- `FC_MODE_HARDWARE` safety block remains active
+The IMU calibration accepts ten consecutive samples with gyro magnitude below 0.15 rad/s and acceleration magnitude between 7.0 and 12.5 m/s²; a moving sample restarts the count. The estimator integrates gyro rates in rad/s, applies accelerometer correction to roll/pitch only within 0.75–1.25 g, and uses a 0.5 s complementary-filter time constant. Yaw is gyro-integrated without an absolute reference.
 
-Detailed evidence: [HIL_VALIDATION_REPORT.md](HIL_VALIDATION_REPORT.md).
+Roll and pitch setpoints and estimates are in degrees. The attitude P loops use `Kp=0.08` and produce desired rates clamped to ±3 rad/s. The rate loops compare gyro rates in rad/s: roll/pitch PID `(0.35, 0.08, 0.002)`, yaw PID `(0.30, 0.05, 0)`. These are HIL settings, not flight-tuned gains.
 
-## Active host entry points
+The first valid pressure sample establishes a reference. Relative altitude is `-8434.5 * ln(pressure / reference)` metres; estimated vertical velocity is low-pass filtered with a 0.20 s time constant. HIL altitude hold uses `0.110 + 0.045 * altitude_error_m - 0.050 * vertical_velocity_m_s`, clamped to `[0, 0.70]`. Direct throttle is normalized to `[0, 1]`. The Quad-X mixer adds/subtracts up to 250 normalized command counts per axis around `throttle * 1000`, clamps each motor to `[0, 1000]`, and outputs zero while disarmed.
 
-- `hil_bridge.py --port COM5 --baud 115200`: binary serial bridge, 6-DoF virtual plant, dashboard, and replay support.
-- `run_hil_acceptance.py --port COM5 --baud 115200`: repeatable acceptance runner.
-- `scripts/probe_live_hil.py --port COM5 --baud 115200`: live binary-protocol diagnostic.
-- `dashboard_server.py`: serves `/` and `/controller` over HTTP and WebSocket.
-- `dashboard/controller.js`: mobile/touch pilot commands sent as `pilot_cmd`.
+The live MCU HIL update runs on an accepted `VIRTUAL_IMU` packet after calibration. Host physics is configured for 500 Hz, virtual sensor transmission for 100 Hz, and pilot transmission for 50 Hz. Those are scheduler targets, not achieved real-time rates.
 
-The active WebSocket messages are `pilot_cmd`, `pilot_result`, `telemetry`, and `simulation_state`.
+## Arming, freshness, and outputs
 
-## Build
+| Gate or timeout | Owner | Behavior |
+|---|---|---|
+| HIL sensor age > 150 ms | MCU | Disarm and zero numerical motor commands with `SENSOR_STALE` |
+| HIL pilot age > 300 ms while armed | MCU | Disarm and zero numerical motor commands with `SENSOR_STALE` |
+| Web controller command age >= 250 ms | `hil_bridge.py` | Clear pilot control, disarm the virtual vehicle, send MCU `DISARM`, and require a new arm request |
+| MCU telemetry age > 500 ms | `hil_bridge.py` | Treat UART telemetry as stale and block arming |
+| Control period > 15 ms | MCU counter | Increment a diagnostic deadline-miss counter; it does not schedule the control loop |
 
-Use the existing VS Code CMake tasks or CMake presets. Do not switch `FC_MODE` to `HARDWARE`; the firmware currently guards that mode as unavailable.
+MCU arming requires completed IMU calibration, fresh sensor data, a recent pilot setpoint, and no latched failsafe. The host additionally requires a pilot owner, connected UART, fresh MCU telemetry/sensors/setpoint, and throttle at or below 5%. ESTOP disarms and latches; MCU `RESET` clears the latch only with calibration, fresh sensor data, and a pilot setpoint no older than 300 ms. Reset leaves the controller disarmed; a new arm request is needed. A stale sensor always zeros the HIL motor values.
 
-## Test
+The RGB LED is a visual status/motor-command display, not an ESC output. Its motor visualization uses FlexPWM0 modules 0 and 1; the shield's proposed ESC signals also use FlexPWM resources, so channel ownership must be resolved before any physical PWM implementation.
+
+## Current build and COM5 evidence
+
+The 2026-12-14 HIL ELF SHA-256 is `199DF9697372B238FF93961C00000DDA6F0B9978F41400D1C9D5434E7770D9E8`. The build used Arm GNU GCC 14.2.1 with zero compiler warnings: `m_text` is 66,272/130,560 B (50.76% Flash) and `m_data` is 5,184/24,576 B (21.09% RAM).
+
+The Python suite passed **82/82**. The retained COM5 run at 115200 baud passed **9/9 stages over 477 samples**, using scripted pilot setpoints and virtual onboard sensors with physical actuator outputs disabled. From [the summary JSON](hil_acceptance_com5_live_summary.json): mean hover altitude was 0.264895 m against a 0.300 m target; disturbance roll peaked at 2.109963° and recovered to 0.371650° final mean absolute roll; mean host RTT was 14.082125 ms; mean MCU control duration was 892.193 µs. `SENSOR_STALE` disarmed with `[0, 0, 0, 0]`.
+
+The deadline counter reached 346 and mean MCU control period was 15,157 µs. The 892.193 µs duration measures `update_hil_motors`; it excludes UART parsing and telemetry transmission. These measurements do not establish hard real-time behavior. The [CSV log](hil_acceptance_com5_live.csv) retains the sample-by-sample run.
+
+## Build and run
+
+Install the MCUXpresso SDK, Arm GNU toolchain, and MCUX Python environment. Set `MCUX_SDK_ROOT`, `ARMGCC_DIR`, `PYTHON_EXE`, and `MCUX_VENV_PATH`, then run from this directory:
 
 ```powershell
-$env:PYTHON_EXE = '<PYTHON_EXE>'
-& $env:PYTHON_EXE -m unittest discover -s tests -q
+cmake --fresh --preset debug -DFC_MODE=HIL
+cmake --build debug --target frdm_mcxa153_uav
 ```
 
-The post-cleanup Python suite passes **79 tests**.
+From the repository root, the equivalent wrapper is:
 
-## Documentation
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build_firmware.ps1 -Clean
+```
 
-- [Binary protocol](protocol.md)
-- [HIL validation](HIL_VALIDATION_REPORT.md)
-- [Firmware build](FIRMWARE_BUILD_REPORT.md)
-- [Flight dynamics](FLIGHT_DYNAMICS_VALIDATION.md)
-- [Replay determinism](REPLAY_DETERMINISM_REPORT.md)
-- [Timing analysis](TIMING_ANALYSIS.md)
+For host-only tests, from this directory:
+
+```powershell
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -q
+```
+
+After flashing with the locally configured FRDM-MCXA153 debug setup, run the live bridge or acceptance runner from this directory:
+
+```powershell
+python hil_bridge.py --port COM5 --baud 115200
+python run_hil_acceptance.py --port COM5 --baud 115200
+```
+
+The bridge and acceptance runner both need the board on COM5 and must not run against the same port at the same time. See [protocol.md](protocol.md) for wire details and [the root README](../../../README.md) for dashboard URLs and the missing repository flash procedure.

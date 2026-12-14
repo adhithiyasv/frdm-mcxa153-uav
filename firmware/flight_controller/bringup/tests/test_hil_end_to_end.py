@@ -13,6 +13,7 @@ from hil_protocol import (
     COMMAND,
     PILOT_FORMAT,
     PILOT_SETPOINT,
+    PilotSetpoint,
     VIRTUAL_IMU,
     VirtualImuMeasurement,
     decode,
@@ -68,15 +69,39 @@ class MockMcu:
         pitch_delta = pitch * 0.04
         yaw_delta = yaw * 0.02
         values = (
-            collective + pitch_delta + roll_delta - yaw_delta,
-            collective + pitch_delta - roll_delta + yaw_delta,
-            collective - pitch_delta + roll_delta + yaw_delta,
-            collective - pitch_delta - roll_delta - yaw_delta,
+            collective + roll_delta + pitch_delta + yaw_delta,
+            collective - roll_delta + pitch_delta - yaw_delta,
+            collective - roll_delta - pitch_delta + yaw_delta,
+            collective + roll_delta - pitch_delta - yaw_delta,
         )
         return tuple(max(0, min(1000, round(value))) for value in values)
 
 
 class HILEndToEndTests(unittest.TestCase):
+    def test_mock_mcu_quad_x_differential_signs_match_firmware(self):
+        mcu = MockMcu()
+        mcu.armed = True
+        roll = mcu.mix_pilot(encode_pilot(
+            1, 1, PilotSetpoint(
+                roll_deg=25.0, pitch_deg=0.0, yaw_rate_rad_s=0.0, throttle=0.5,
+            )
+        ))
+        pitch = mcu.mix_pilot(encode_pilot(
+            2, 2, PilotSetpoint(
+                roll_deg=0.0, pitch_deg=25.0, yaw_rate_rad_s=0.0, throttle=0.5,
+            )
+        ))
+        yaw = mcu.mix_pilot(encode_pilot(
+            3, 3, PilotSetpoint(
+                roll_deg=0.0, pitch_deg=0.0, yaw_rate_rad_s=1.0, throttle=0.5,
+            )
+        ))
+        self.assertGreater(roll[0], roll[1])
+        self.assertGreater(roll[3], roll[2])
+        self.assertGreater(pitch[0], pitch[2])
+        self.assertGreater(pitch[1], pitch[3])
+        self.assertGreater(yaw[2], yaw[3])
+
     def test_web_stick_signs_and_limits_reach_mcu_pilot_packet(self):
         positive = validate_pilot_cmd(pilot_message(
             sequence=2, throttle=1.0, roll=1.0, pitch=1.0, yaw=1.0,

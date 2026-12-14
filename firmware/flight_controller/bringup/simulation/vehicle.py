@@ -277,7 +277,7 @@ class VirtualQuadcopter:
         new_motor_states: list[MotorState] = []
         thrusts: list[float] = []
         prop_torques: list[float] = []
-        axial_velocity = self.physics.body_velocity()[0]
+        axial_velocity = self.physics.body_velocity()[2]
         for index, motor in enumerate(self.motors_model):
             prop_load = self.props[index].load_torque_nm(
                 motor.speed_rad_s, self.config.air_density_kg_per_m3

@@ -54,7 +54,9 @@ static void record_hil_sensor_packet(flight_controller_t *controller,
 static bool sensor_is_fresh(const flight_controller_t *controller, uint32_t nowCycles,
                             uint32_t cyclesPerMs)
 {
-    uint32_t timeoutCycles = cyclesPerMs * FLIGHT_SENSOR_TIMEOUT_MS;
+    uint32_t timeoutMs = controller->hilMode ?
+                         HIL_SENSOR_TIMEOUT_MS : FLIGHT_SENSOR_TIMEOUT_MS;
+    uint32_t timeoutCycles = cyclesPerMs * timeoutMs;
     return controller->dataValid && (cyclesPerMs != 0U) &&
            ((uint32_t)(nowCycles - controller->lastReceiveCycles) <= timeoutCycles);
 }
@@ -70,6 +72,7 @@ static void reset_control_setpoint(flight_controller_t *controller)
 static void disarm(flight_controller_t *controller, failsafe_reason_t reason, bool latch)
 {
     bool wasArmed = FAILSAFE_IsArmed(&controller->failsafe);
+    motor_outputs_t effective;
     FAILSAFE_Disarm(&controller->failsafe, reason, latch);
     if (controller->hilMode && wasArmed && (reason != FAILSAFE_NOT_ARMED) &&
         (controller->hilFailsafeCount < UINT16_MAX))
@@ -82,6 +85,14 @@ static void disarm(flight_controller_t *controller, failsafe_reason_t reason, bo
     PID_Reset(&controller->ratePid[0]);
     PID_Reset(&controller->ratePid[1]);
     PID_Reset(&controller->ratePid[2]);
+    (void)MOTOR_MixQuadX(NULL, false, &controller->motors);
+    (void)ACTUATOR_HAL_Apply(
+        &controller->motors,
+        false,
+        controller->failsafe.latched,
+        &effective
+    );
+    controller->motors = effective;
 }
 
 static void update_motors(flight_controller_t *controller)
@@ -122,8 +133,6 @@ static uint16_t cycles_to_us(uint32_t cycles, uint32_t cyclesPerMs)
     microseconds = ((uint64_t)cycles * 1000U) / cyclesPerMs;
     return (microseconds > UINT16_MAX) ? UINT16_MAX : (uint16_t)microseconds;
 }
-
-static void disarm(flight_controller_t *controller, failsafe_reason_t reason, bool latch);
 
 static void update_hil_motors(flight_controller_t *controller, float dtSeconds,
                               const protocol_message_t *sensor,

@@ -2,6 +2,10 @@
 
 All 38 footprint references are covered below. Component values and footprints are cross-checked against the current schematic and PCB; functional descriptions are inferred from connectivity and have not been confirmed on assembled hardware. Connectors named after sensors are interfaces to external modules, not sensor ICs.
 
+## Battery monitor
+
+R3=100 kΩ and R4=20 kΩ scale the J13 input by 1/6, so a fully charged 4S pack at 16.8 V gives 2.8 V at the ADC node ideally and draws 140 µA through the divider. C1=100 nF with the divider's 16.67 kΩ Thevenin resistance gives about 1.67 ms time constant and a 95.5 Hz pole. D2 (BAT85) clamps toward LDO-3V3 but does not define a safe input range; it may inject current when the 3.3 V rail is off. Establish the permitted battery range and check MCU ADC injection limits before use.
+
 | Reference | PCB value | Function and interaction |
 |---|---|---|
 | C1 | 100nF | 100 nF capacitor from the battery ADC node to ground. Forms a low-pass with R3 || R4 to suppress fast voltage noise; also affects settling time and ADC acquisition behavior. |
@@ -29,7 +33,7 @@ All 38 footprint references are covered below. Component values and footprints a
 | J10 | ESC_M4 | Motor 4 ESC signal connector: pad 1 P3_11/PWM0-B2, pad 2 unused, pad 3 ground. Shares PWM submodule 2 with J9 according to the labels. Motor numbering is not proof of physical Quad-X position or rotation direction. |
 | J11 | RX_ELRS | ELRS receiver connector: SYS-5V, ground, MCU RX and MCU TX. Receiver TX must connect to pad 3 (MCU RX), receiver RX to pad 4. Verify receiver supply and UART logic levels. This is a separate intended UART2 interface from the firmware HIL UART0 transport. |
 | J12 | PWR_UBEC_5V | External regulated 5 V UBEC input. Pad 1 feeds D1 anode; pad 2 is ground. The UBEC is external, not implemented on this shield. This connector is not a direct battery input. |
-| J13 | VBAT_SENSE | Battery-voltage measurement input: pad 1 feeds R3, pad 2 ground. Carries the sense signal into the divider, not propulsion current. Battery chemistry/cell count and maximum voltage are not specified. |
+| J13 | VBAT_SENSE | Battery-voltage measurement input: pad 1 feeds R3, pad 2 ground. Carries the sense signal into the divider, not propulsion current. The 4S example above is a calculation, not a defined operating range. |
 | J14 | ARM_SWITCH | Arming-request switch connector. Closing an external switch connects 3.3 V to P3_15; R5 pulls the input low when open. This does not physically inhibit ESC outputs or satisfy the firmware requirement for an independent hardware interlock. |
 | J15 | I2C_AUX | General I²C expansion connector with the same 3.3 V, ground, SDA and SCL nets as J6. Shares R1/R2 and bus bandwidth; additional devices must have compatible voltage, distinct addresses and suitable total pull-up resistance. |
 | J16 | BUZZER_5V | Two-pin switched-load connector: SYS-5V and Q1 collector. Inferred intended use is a buzzer or other small load. No buzzer element is present; load voltage/current and whether it needs a tone waveform remain unspecified. |

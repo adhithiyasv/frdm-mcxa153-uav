@@ -299,8 +299,29 @@ static bool hil_control_test(void)
         s_hilFailureStage = "hil_stale_reset_rejected";
         return false;
     }
-    s_hilFailureStage = "hil_reset";
+    s_hilFailureStage = "hil_reset_150ms";
     packet.sequence = 3U;
+    packet.payload[0] = HIL_COMMAND_RESET;
+    if (FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 1271000U,
+                                           1000U, &errorCode) ||
+        (errorCode == NULL))
+    {
+        s_hilFailureStage = "hil_reset_must_reject_at_150ms";
+        return false;
+    }
+    s_hilFailureStage = "hil_arm_150ms";
+    packet.sequence = 4U;
+    packet.payload[0] = HIL_COMMAND_ARM;
+    if (FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 1272000U,
+                                           1000U, &errorCode) ||
+        (errorCode == NULL) ||
+        FLIGHT_CONTROLLER_IsArmed(&controller))
+    {
+        s_hilFailureStage = "hil_arm_must_reject_at_150ms";
+        return false;
+    }
+    s_hilFailureStage = "hil_reset";
+    packet.sequence = 5U;
     packet.payload[0] = HIL_COMMAND_RESET;
     if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 1120010U,
                                             1000U, &errorCode) ||

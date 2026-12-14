@@ -126,6 +126,34 @@ class PropulsionModelTests(unittest.TestCase):
 
 
 class FlightPhysicsTests(unittest.TestCase):
+    def test_axial_inflow_uses_body_z_not_horizontal_velocity(self):
+        vehicle = VirtualQuadcopter()
+        axial_values = []
+        originals = [prop.thrust_n for prop in vehicle.props]
+
+        def recording_thrust(prop_index):
+            def wrapped(speed_rad_s, air_density, axial_velocity_m_s=0.0):
+                axial_values.append((prop_index, axial_velocity_m_s))
+                return originals[prop_index](speed_rad_s, air_density, axial_velocity_m_s)
+            return wrapped
+
+        for index, prop in enumerate(vehicle.props):
+            prop.thrust_n = recording_thrust(index)
+
+        vehicle.physics.velocity = (10.0, 0.0, 0.0)
+        vehicle.step((500, 500, 500, 500))
+        horizontal_axial = [value for _, value in axial_values]
+
+        axial_values.clear()
+        vehicle.physics.velocity = (0.0, 0.0, -5.0)
+        vehicle.step((500, 500, 500, 500))
+        vertical_axial = [value for _, value in axial_values]
+
+        self.assertTrue(horizontal_axial)
+        self.assertTrue(vertical_axial)
+        self.assertTrue(all(abs(value) == 0.0 for value in horizontal_axial))
+        self.assertTrue(all(value == -5.0 for value in vertical_axial))
+
     def test_ground_truth_and_sensor_measurements_are_separate(self):
         state = VirtualQuadcopter(sensor_sample_rate_hz=100.0).state().to_dict()
         self.assertIn("ground_truth", state)

@@ -1,6 +1,21 @@
 # Connector pin map
 
-Extracted from the synced Rev A PCB. Net names describe design intent, not independent validation of MCU alternate functions, module pin order, connector mating or continuity. `unconnected-…` nets must remain unused. Directions below use MCU perspective.
+Automatically extracted from the supplied PCB. Net names describe design intent, not independent validation of MCU alternate functions, module pin order, connector mating or continuity. `unconnected-…` nets must remain unused. Directions below use MCU perspective.
+
+## Functional cross-reference
+
+| Connector | Function |
+|---|---|
+| J5 | External IMU breakout: 1=3.3 V, 2=GND, 3=P2_12/SCK1, 4=P2_13/SDO1, 5=P2_16/SDI1, 6=P2_6/CSI1, 7=P2_5/GPIO interrupt. |
+| J6, J15 | BMP388 and auxiliary I2C0: 1=3.3 V, 2=GND, 3=P1_8/SDA0, 4=P1_9/SCL0. J15 shares the J6 bus. |
+| J7–J10 | ESC logic signals on pin 1, pin 2 NC, GND on pin 3. The four named PWM pins are not proof of four independent PWM channels. |
+| J11 | ELRS UART2: 1=SYS-5V, 2=GND, 3=MCU RX/P1_4, 4=MCU TX/P1_5. Receiver TX goes to pad 3. |
+| J12 | Regulated 5 V input: pad 1 goes through D1 to SYS-5V; pad 2 is GND. |
+| J13 | Battery-sense input only: pad 1 to the R3/R4 divider, pad 2 to GND; divider output reaches J4-2/P1_10/ADC0-A8. |
+| J14 | 3.3 V arm-request switch to P3_15/GPIO. This is not an independent actuator inhibit. |
+| J16 | Switched external load: SYS-5V and Q1 collector, with D4 across the inductive-load path. |
+
+Several header aliases refer to the same MCU pin: P1_4/P1_5 appear on both J1 and J2, and P3_31 appears on J3 and J4. Verify the exact MCU package mux and peripheral ownership before treating these as separate resources. J3-16 is labeled 5–9 V VIN; it is not a 4S battery input.
 
 ## J1 — SSQ-108-03-T-D
 
