@@ -24,6 +24,8 @@ static bool s_hilFrameActive;
 static bool s_rxOverflow;
 static bool s_rxDiscarding;
 static bool s_receivedFirstLine;
+static uint32_t s_hilPartialStartCycles;
+static uint16_t s_hilDecodeFaultCount;
 static char s_lastControllerState[16];
 static bool s_haveImuDiagnostics;
 static bool s_lastCalibrated;
@@ -367,6 +369,14 @@ static void process_hil_frame(void)
 
     if (!HIL_Decode(s_hilFrame, s_hilFrameLength, &packet))
     {
+        if (s_hilDecodeFaultCount < UINT16_MAX)
+        {
+            s_hilDecodeFaultCount++;
+        }
+        (void)send_line("ERROR,HIL_FRAME,decode_fault");
+        s_hilFrameActive = false;
+        s_hilFrameLength = 0U;
+        s_hilExpectedLength = 0U;
         return;
     }
     s_receivedFirstLine = true;
@@ -433,6 +443,20 @@ static void process_line(void)
 static void poll_uart(void)
 {
     uint32_t count;
+    uint32_t now = SYSTEM_TIME_GetCycles();
+
+    if (s_hilFrameActive &&
+        ((uint32_t)(now - s_hilPartialStartCycles) >
+         SYSTEM_TIME_CyclesFromMs(40U)))
+    {
+        if (s_hilDecodeFaultCount < UINT16_MAX)
+        {
+            s_hilDecodeFaultCount++;
+        }
+        s_hilFrameActive = false;
+        s_hilFrameLength = 0U;
+        s_hilExpectedLength = 0U;
+    }
 
     for (count = 0U; count < RX_BYTES_PER_ITERATION; count++)
     {
@@ -505,6 +529,11 @@ static void poll_uart(void)
             {
                 s_hilFrameActive = (byte == 0xA5U);
                 s_hilFrameLength = s_hilFrameActive ? 1U : 0U;
+                if (s_hilFrameActive)
+                {
+                    s_hilPartialStartCycles = SYSTEM_TIME_GetCycles();
+                    s_hilFrame[0] = 0xA5U;
+                }
                 continue;
             }
             if (s_hilFrameLength >= sizeof(s_hilFrame))
@@ -541,6 +570,7 @@ static void poll_uart(void)
             s_hilFrameActive = true;
             s_hilFrameLength = 1U;
             s_hilExpectedLength = 0U;
+            s_hilPartialStartCycles = SYSTEM_TIME_GetCycles();
             s_hilFrame[0] = byte;
             continue;
         }

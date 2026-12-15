@@ -14,6 +14,19 @@
 
 static const char *s_failureReason = "self_test";
 static const char *s_hilFailureStage = "hil_control";
+static flight_controller_t controller;
+static hil_packet_t packet;
+static uint8_t corruptFrame[HIL_FRAME_MAX];
+static hil_packet_t decoded;
+
+static void hil_test_reset(void)
+{
+    (void)memset(&controller, 0, sizeof(controller));
+    (void)memset(&packet, 0, sizeof(packet));
+    (void)memset(corruptFrame, 0, sizeof(corruptFrame));
+    (void)memset(&decoded, 0, sizeof(decoded));
+    FLIGHT_CONTROLLER_Init(&controller);
+}
 
 const char *SELF_TEST_GetFailureReason(void)
 {
@@ -31,7 +44,7 @@ static void hil_store_i32(uint8_t *destination, int32_t value)
     destination[0] = (uint8_t)(bits & 0xFFU);
     destination[1] = (uint8_t)((bits >> 8U) & 0xFFU);
     destination[2] = (uint8_t)((bits >> 16U) & 0xFFU);
-    destination[3] = (uint8_t)(bits >> 24U);
+    destination[3] = (uint8_t)((bits >> 24U) & 0xFFU);
 }
 
 static void hil_store_u16(uint8_t *destination, uint16_t value)
@@ -40,15 +53,197 @@ static void hil_store_u16(uint8_t *destination, uint16_t value)
     destination[1] = (uint8_t)(value >> 8U);
 }
 
+static bool hil_arm_sync_gate_test(void)
+{
+    const char *errorCode = NULL;
+    uint32_t index;
+    uint32_t corruptLength;
+
+    s_hilFailureStage = "hil_arm_sync_gate_sync";
+    hil_test_reset();
+    packet.type = HIL_PACKET_SYNC;
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 0U, 1000U,
+                                            &errorCode))
+    {
+        return false;
+    }
+
+    packet.type = HIL_PACKET_VIRTUAL_IMU;
+    packet.payload_length = 28U;
+    hil_store_i32(&packet.payload[0], 0);
+    hil_store_i32(&packet.payload[4], 0);
+    hil_store_i32(&packet.payload[8], -9807);
+    hil_store_i32(&packet.payload[12], 0);
+    hil_store_i32(&packet.payload[16], 0);
+    hil_store_i32(&packet.payload[20], 0);
+    hil_store_i32(&packet.payload[24], 101325);
+    for (index = 0U; index < 10U; index++)
+    {
+        packet.sequence = (uint16_t)index;
+        packet.timestamp_ms = (index + 1U) * 10U;
+        if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet,
+                (index + 1U) * 10000U, 1000U, &errorCode))
+        {
+            return false;
+        }
+    }
+    if (!FLIGHT_CONTROLLER_IsCalibrated(&controller))
+    {
+        s_hilFailureStage = "hil_arm_sync_gate_calibration";
+        return false;
+    }
+
+    packet.type = HIL_PACKET_PILOT_SETPOINT;
+    packet.sequence = 10U;
+    packet.timestamp_ms = 100U;
+    packet.payload_length = 9U;
+    hil_store_u16(&packet.payload[0], 0U);
+    hil_store_u16(&packet.payload[2], 0U);
+    hil_store_u16(&packet.payload[4], 0U);
+    hil_store_u16(&packet.payload[6], 600U);
+    packet.payload[8] = 0U;
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 100000U,
+                                            1000U, &errorCode))
+    {
+        return false;
+    }
+    packet.type = HIL_PACKET_COMMAND;
+    packet.sequence = 11U;
+    packet.payload_length = 1U;
+    packet.payload[0] = HIL_COMMAND_ARM;
+    if (FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 100001U,
+                                           1000U, &errorCode) ||
+        FLIGHT_CONTROLLER_IsArmed(&controller) ||
+        (errorCode == NULL) ||
+        (strcmp(errorCode, "throttle_above_5_percent") != 0))
+    {
+        s_hilFailureStage = "hil_high_throttle_arm_rejected";
+        return false;
+    }
+
+    (void)memset(&packet, 0, sizeof(packet));
+    packet.type = HIL_PACKET_PILOT_SETPOINT;
+    packet.sequence = 12U;
+    packet.timestamp_ms = 101U;
+    packet.payload_length = 9U;
+    hil_store_u16(&packet.payload[6], 200U);
+    packet.payload[8] = HIL_PILOT_FLAG_ALTITUDE_HOLD;
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 100002U,
+                                            1000U, &errorCode))
+    {
+        return false;
+    }
+    controller.setpoint.throttle = 0.06f;
+    controller.throttle = 0.06f;
+    packet.type = HIL_PACKET_COMMAND;
+    packet.payload_length = 1U;
+    packet.payload[0] = HIL_COMMAND_ARM;
+    packet.sequence = 13U;
+    if (FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 100003U,
+                                            1000U, &errorCode) ||
+        FLIGHT_CONTROLLER_IsArmed(&controller) ||
+        (errorCode == NULL) ||
+        (strcmp(errorCode, "throttle_above_5_percent") != 0) ||
+        !near(controller.altitudeTargetM, 2.0f, 0.001f) ||
+        !near(controller.setpoint.throttle, 0.06f, 0.001f) ||
+        !near(controller.throttle, 0.06f, 0.001f))
+    {
+        s_hilFailureStage = "hil_altitude_hold_throttle_arm_rejected";
+        return false;
+    }
+
+    (void)memset(&packet, 0, sizeof(packet));
+    packet.type = HIL_PACKET_PILOT_SETPOINT;
+    packet.sequence = 14U;
+    packet.timestamp_ms = 102U;
+    packet.payload_length = 9U;
+    hil_store_u16(&packet.payload[6], 50U);
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 100004U,
+                                            1000U, &errorCode))
+    {
+        return false;
+    }
+    packet.type = HIL_PACKET_COMMAND;
+    packet.sequence = 15U;
+    packet.payload_length = 1U;
+    packet.payload[0] = HIL_COMMAND_ARM;
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 100005U,
+                                            1000U, &errorCode) ||
+        !FLIGHT_CONTROLLER_IsArmed(&controller))
+    {
+        s_hilFailureStage = "hil_low_throttle_arm";
+        return false;
+    }
+
+    (void)memset(&packet, 0, sizeof(packet));
+    packet.type = HIL_PACKET_PILOT_SETPOINT;
+    packet.sequence = 16U;
+    packet.timestamp_ms = 103U;
+    packet.payload_length = 9U;
+    hil_store_u16(&packet.payload[6], 500U);
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 100006U,
+                                            1000U, &errorCode))
+    {
+        return false;
+    }
+    packet.type = HIL_PACKET_VIRTUAL_IMU;
+    packet.sequence = 10U;
+    packet.timestamp_ms = 110U;
+    packet.payload_length = 28U;
+    hil_store_i32(&packet.payload[0], 0);
+    hil_store_i32(&packet.payload[4], 0);
+    hil_store_i32(&packet.payload[8], -9807);
+    hil_store_i32(&packet.payload[12], 0);
+    hil_store_i32(&packet.payload[16], 0);
+    hil_store_i32(&packet.payload[20], 0);
+    hil_store_i32(&packet.payload[24], 101325);
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 110000U,
+                                            1000U, &errorCode) ||
+        (controller.motors.m1 == 0U) || (controller.motors.m2 == 0U) ||
+        (controller.motors.m3 == 0U) || (controller.motors.m4 == 0U))
+    {
+        s_hilFailureStage = "hil_sync_motors_active_before_sync";
+        return false;
+    }
+
+    (void)memset(&packet, 0, sizeof(packet));
+    packet.type = HIL_PACKET_SYNC;
+    packet.payload_length = 0U;
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 110001U,
+                                            1000U, &errorCode) ||
+        FLIGHT_CONTROLLER_IsArmed(&controller) ||
+        (controller.motors.m1 != 0U) || (controller.motors.m2 != 0U) ||
+        (controller.motors.m3 != 0U) || (controller.motors.m4 != 0U))
+    {
+        s_hilFailureStage = "hil_sync_motor_zero";
+        return false;
+    }
+
+    corruptLength = 13U;
+    (void)memset(corruptFrame, 0, corruptLength);
+    if (HIL_Decode(corruptFrame, corruptLength, &decoded))
+    {
+        s_hilFailureStage = "hil_corrupt_frame_rejected";
+        return false;
+    }
+    packet.type = HIL_PACKET_SYNC;
+    packet.payload_length = 0U;
+    if (!HIL_Encode(&packet, corruptFrame, sizeof(corruptFrame), &corruptLength) ||
+        !HIL_Decode(corruptFrame, corruptLength, &decoded) ||
+        (decoded.type != HIL_PACKET_SYNC))
+    {
+        s_hilFailureStage = "hil_valid_frame_after_corrupt";
+        return false;
+    }
+    return true;
+}
+
 static bool hil_sensor_axis_mapping_test(void)
 {
-    flight_controller_t controller;
-    hil_packet_t packet;
     const char *errorCode = NULL;
     uint32_t index;
 
-    FLIGHT_CONTROLLER_Init(&controller);
-    memset(&packet, 0, sizeof(packet));
+    hil_test_reset();
     packet.type = HIL_PACKET_SYNC;
     if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 0U, 1000U,
                                             &errorCode))
@@ -100,8 +295,6 @@ static bool hil_sensor_axis_mapping_test(void)
 
 static bool hil_control_test(void)
 {
-    flight_controller_t controller;
-    hil_packet_t packet;
     motor_outputs_t reportedMotors;
     const char *errorCode;
     uint32_t index;
@@ -109,8 +302,7 @@ static bool hil_control_test(void)
     uint32_t final_roll_delta;
 
     s_hilFailureStage = "hil_sync";
-    FLIGHT_CONTROLLER_Init(&controller);
-    memset(&packet, 0, sizeof(packet));
+    hil_test_reset();
     packet.type = HIL_PACKET_SYNC;
     if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 0U, 1000U,
                                             &errorCode))
@@ -152,7 +344,7 @@ static bool hil_control_test(void)
     hil_store_u16(&packet.payload[0], 1000U);
     hil_store_u16(&packet.payload[2], 0U);
     hil_store_u16(&packet.payload[4], 0U);
-    hil_store_u16(&packet.payload[6], 700U);
+    hil_store_u16(&packet.payload[6], 0U);
     packet.payload[8] = 0U;
     if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 100000U,
                                             1000U, &errorCode))
@@ -168,6 +360,20 @@ static bool hil_control_test(void)
     if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 100001U,
                                             1000U, &errorCode) ||
         !FLIGHT_CONTROLLER_IsArmed(&controller))
+    {
+        return false;
+    }
+
+    s_hilFailureStage = "hil_post_arm_throttle";
+    (void)memset(&packet, 0, sizeof(packet));
+    packet.type = HIL_PACKET_PILOT_SETPOINT;
+    packet.sequence = 2U;
+    packet.timestamp_ms = 101U;
+    packet.payload_length = 9U;
+    hil_store_u16(&packet.payload[0], 1000U);
+    hil_store_u16(&packet.payload[6], 700U);
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 100002U,
+                                            1000U, &errorCode))
     {
         return false;
     }
@@ -242,7 +448,7 @@ static bool hil_control_test(void)
 
     s_hilFailureStage = "hil_barometer_estimate";
     packet.type = HIL_PACKET_PILOT_SETPOINT;
-    packet.sequence = 1U;
+    packet.sequence = 3U;
     packet.timestamp_ms = 1110U;
     packet.payload_length = 9U;
     hil_store_u16(&packet.payload[0], 0U);
@@ -339,14 +545,11 @@ static bool hil_control_test(void)
 
 static bool hil_invalid_sensor_recovery_test(void)
 {
-    flight_controller_t controller;
-    hil_packet_t packet;
     const char *errorCode = NULL;
     uint32_t index;
 
     s_hilFailureStage = "hil_recovery_sync";
-    FLIGHT_CONTROLLER_Init(&controller);
-    memset(&packet, 0, sizeof(packet));
+    hil_test_reset();
     packet.type = HIL_PACKET_SYNC;
     if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 0U, 1000U,
                                             &errorCode))
@@ -424,14 +627,11 @@ static bool hil_invalid_sensor_recovery_test(void)
 
 static bool hil_low_specific_force_test(void)
 {
-    flight_controller_t controller;
-    hil_packet_t packet;
     const char *errorCode = NULL;
     uint32_t index;
 
     s_hilFailureStage = "hil_low_g_sync";
-    FLIGHT_CONTROLLER_Init(&controller);
-    memset(&packet, 0, sizeof(packet));
+    hil_test_reset();
     packet.type = HIL_PACKET_SYNC;
     if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 0U, 1000U,
                                             &errorCode))
@@ -472,7 +672,7 @@ static bool hil_low_specific_force_test(void)
     hil_store_u16(&packet.payload[0], 0U);
     hil_store_u16(&packet.payload[2], 0U);
     hil_store_u16(&packet.payload[4], 0U);
-    hil_store_u16(&packet.payload[6], 500U);
+    hil_store_u16(&packet.payload[6], 0U);
     packet.payload[8] = 0U;
     if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 100000U,
                                             1000U, &errorCode))
@@ -488,6 +688,19 @@ static bool hil_low_specific_force_test(void)
     if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 100001U,
                                             1000U, &errorCode) ||
         !FLIGHT_CONTROLLER_IsArmed(&controller))
+    {
+        return false;
+    }
+
+    s_hilFailureStage = "hil_low_g_post_arm_throttle";
+    (void)memset(&packet, 0, sizeof(packet));
+    packet.type = HIL_PACKET_PILOT_SETPOINT;
+    packet.sequence = 2U;
+    packet.timestamp_ms = 101U;
+    packet.payload_length = 9U;
+    hil_store_u16(&packet.payload[6], 500U);
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 100002U,
+                                            1000U, &errorCode))
     {
         return false;
     }
@@ -544,15 +757,11 @@ bool SELF_TEST_Run(void)
     pid_controller_t pid;
     failsafe_state_t failsafe;
     imu_processor_t imu;
-    flight_controller_t controller;
     pilot_mapper_t mapper;
     pilot_setpoint_t setpoint;
     attitude_t attitude;
     uint32_t index;
     static const uint8_t crcVector[] = "123456789";
-    hil_packet_t hilPacket;
-    hil_packet_t decodedHilPacket;
-    uint8_t hilFrame[HIL_FRAME_MAX];
     uint32_t hilFrameLength;
 
     s_failureReason = "self_test";
@@ -590,16 +799,24 @@ bool SELF_TEST_Run(void)
         s_failureReason = s_hilFailureStage;
         return false;
     }
-    memset(&hilPacket, 0, sizeof(hilPacket));
-    hilPacket.type = HIL_PACKET_SYNC;
-    hilPacket.sequence = 65535U;
-    hilPacket.timestamp_ms = 123456U;
+    s_hilFailureStage = "hil_arm_sync_gate";
+    if (!hil_arm_sync_gate_test())
+    {
+        s_failureReason = s_hilFailureStage;
+        return false;
+    }
+    (void)memset(&packet, 0, sizeof(packet));
+    (void)memset(&decoded, 0, sizeof(decoded));
+    (void)memset(corruptFrame, 0, sizeof(corruptFrame));
+    packet.type = HIL_PACKET_SYNC;
+    packet.sequence = 65535U;
+    packet.timestamp_ms = 123456U;
     if ((HIL_Crc16(crcVector, 9U) != 0x29B1U) ||
-        !HIL_Encode(&hilPacket, hilFrame, sizeof(hilFrame), &hilFrameLength) ||
-        !HIL_Decode(hilFrame, hilFrameLength, &decodedHilPacket) ||
-        (decodedHilPacket.type != HIL_PACKET_SYNC) ||
-        (decodedHilPacket.sequence != 65535U) ||
-        (decodedHilPacket.timestamp_ms != 123456U))
+        !HIL_Encode(&packet, corruptFrame, sizeof(corruptFrame), &hilFrameLength) ||
+        !HIL_Decode(corruptFrame, hilFrameLength, &decoded) ||
+        (decoded.type != HIL_PACKET_SYNC) ||
+        (decoded.sequence != 65535U) ||
+        (decoded.timestamp_ms != 123456U))
     {
         return false;
     }

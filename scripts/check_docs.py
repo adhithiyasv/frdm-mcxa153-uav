@@ -10,15 +10,23 @@ LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 
 def main() -> int:
     broken: list[str] = []
-    sources = [
+    required = [
         ROOT / "README.md",
-        *(ROOT / "docs").glob("*.md"),
         ROOT / "hardware" / "shield" / "README.md",
         ROOT / "firmware" / "flight_controller" / "bringup" / "README.md",
     ]
+    missing = [str(path.relative_to(ROOT)) for path in required if not path.exists()]
+    if missing:
+        print("Missing required documentation:")
+        print("\n".join(missing))
+        return 1
+
+    ignored_parts = {".git", ".venv", "debug"}
+    sources = [
+        path for path in ROOT.rglob("*.md")
+        if not any(part in ignored_parts for part in path.relative_to(ROOT).parts)
+    ]
     for source in sources:
-        if not source.exists():
-            continue
         text = source.read_text(encoding="utf-8")
         for target in LINK_RE.findall(text):
             target = target.strip().split(" ", 1)[0].strip("<>")

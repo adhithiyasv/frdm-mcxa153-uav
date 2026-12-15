@@ -8,7 +8,7 @@ from pathlib import Path
 import statistics
 import sys
 import time
-from typing import Any
+from typing import Any, Callable
 
 from hil_protocol import (
     CMD_ARM,
@@ -73,6 +73,26 @@ def pilot_timeout_failsafe_passed(
         and not stage_exit.armed
         and stage_exit.commands == (0, 0, 0, 0)
         and stage_exit.failsafe_reason == "SENSOR_STALE"
+    )
+
+
+def run_control_ticks(
+    control_tick: Callable[..., MotorTelemetry],
+    stage: str,
+    setpoint: PilotSetpoint,
+    count: int,
+    disturbance: tuple[float, float, float] = (0.0, 0.0, 0.0),
+) -> list[MotorTelemetry]:
+    return [
+        control_tick(stage, setpoint, disturbance=disturbance)
+        for _ in range(count)
+    ]
+
+
+def truncated_frame_recovery_passed(telemetry: MotorTelemetry) -> bool:
+    return (
+        not telemetry.armed
+        and telemetry.commands == (0, 0, 0, 0)
     )
 
 
@@ -269,6 +289,9 @@ class SerialHIL:
             raise OSError(f"partial UART write: {written}/{len(packet)} bytes")
         return started
 
+    def send_frames(self, packets: tuple[bytes, ...]) -> float:
+        return self.send(b"".join(packets))
+
 
 def _json(value: object) -> str:
     return json.dumps(value, separators=(",", ":"), allow_nan=False)
@@ -297,6 +320,9 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
     except ImportError as error:
         raise RuntimeError("pyserial is required; install requirements.txt") from error
 
+    if log_path.exists() or summary_path.exists():
+        raise FileExistsError("acceptance output exists; choose new log and summary paths")
+
     discovered = [
         {"device": info.device, "description": info.description}
         for info in list_ports.comports()
@@ -321,9 +347,6 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
         print(f"Available ports: {json.dumps(discovered, separators=(',', ':'))}")
         print(f"Status summary: {summary_path}")
         return 2
-
-    if log_path.exists() or summary_path.exists():
-        raise FileExistsError("acceptance output exists; choose new log and summary paths")
 
     serial_port = serial.Serial(
         port_name, baudrate=baud, bytesize=8, parity="N", stopbits=1,
@@ -462,17 +485,23 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
                 "disturbance_torque_body_nm": _json(disturbance),
             })
 
-        def send_pilot(setpoint: PilotSetpoint, stage: str) -> tuple[int, int]:
+        def build_pilot(
+            setpoint: PilotSetpoint,
+        ) -> tuple[int, int, bytes]:
             nonlocal pilot_sequence
             timestamp = int(current_state.timestamp_s * 1000) & 0xFFFFFFFF
             sequence = pilot_sequence
             packet = encode_pilot(sequence, timestamp, setpoint)
+            pilot_sequence = (pilot_sequence + 1) & 0xFFFF
+            return sequence, timestamp, packet
+
+        def send_pilot(setpoint: PilotSetpoint, stage: str) -> tuple[int, int]:
+            sequence, timestamp, packet = build_pilot(setpoint)
             link.send(packet)
             write_event(
                 "PILOT_SETPOINT_TX", stage, current_state,
                 current_telemetry, pilot_seq=sequence, pilot_timestamp=timestamp,
             )
-            pilot_sequence = (pilot_sequence + 1) & 0xFFFF
             return sequence, timestamp
 
         def control_tick(
@@ -496,8 +525,14 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
                 )
                 write_event("VIRTUAL_PLANT_STEP", stage, current_state,
                             current_telemetry, disturbance=disturbance)
+            pilot_packet = None
             if send_pilot_frame:
-                pilot_seq, pilot_timestamp = send_pilot(setpoint, stage)
+                pilot_seq, pilot_timestamp, pilot_packet = build_pilot(setpoint)
+                write_event(
+                    "PILOT_SETPOINT_TX", stage, current_state,
+                    current_telemetry, pilot_seq=pilot_seq,
+                    pilot_timestamp=pilot_timestamp,
+                )
             else:
                 pilot_seq = pilot_timestamp = None
 
@@ -516,7 +551,11 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
                 ),
             )
             generated_at = time.perf_counter()
-            sensor_tx_s = link.send(sensor_packet)
+            sensor_tx_s = (
+                link.send_frames((pilot_packet, sensor_packet))
+                if pilot_packet is not None
+                else link.send(sensor_packet)
+            )
             write_event(
                 "VIRTUAL_IMU_TX", stage, current_state, current_telemetry,
                 pilot_seq, pilot_timestamp, sensor_seq, sensor_timestamp,
@@ -580,6 +619,65 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
         if not current_telemetry.calibrated:
             raise RuntimeError("MCU did not calibrate from 12 stationary virtual IMU samples")
 
+        truncated_timestamp = int(time.perf_counter() * 1000) & 0xFFFFFFFF
+        if link.port.write(b"\xA5\x5A") != 2:
+            raise OSError("failed to write truncated HIL frame bytes")
+        time.sleep(0.05)
+        recovery_timestamp = int(time.perf_counter() * 1000) & 0xFFFFFFFF
+        recovery_frame, _, recovery_rx_s = link.exchange(
+            encode_sync(command_sequence, recovery_timestamp),
+            command_sequence, recovery_timestamp,
+        )
+        recovery_telemetry = decode_motor(recovery_frame)
+        command_sequence = (command_sequence + 1) & 0xFFFF
+        tests["truncated_frame_recovery"] = {
+            "status": (
+                "PASS" if truncated_frame_recovery_passed(recovery_telemetry)
+                else "FAIL"
+            ),
+            "mcu_armed": recovery_telemetry.armed,
+            "motor_commands": recovery_telemetry.commands,
+        }
+
+        primed_telemetry = control_tick(
+            "direct_arm_high_throttle_prime",
+            neutral,
+            send_pilot_frame=False,
+        )
+        if primed_telemetry.sensor_valid is not True:
+            raise RuntimeError("fresh virtual IMU telemetry was not accepted before ARM")
+
+        high_throttle_setpoint = PilotSetpoint(0.0, 0.0, 0.0, 0.60)
+        pilot_seq, pilot_timestamp = send_pilot(high_throttle_setpoint, "direct_arm_high_throttle")
+        high_arm_timestamp = int(time.perf_counter() * 1000) & 0xFFFFFFFF
+        high_arm_sequence = command_sequence
+        link.send(
+            encode_command(high_arm_sequence, high_arm_timestamp, CMD_ARM)
+        )
+        command_sequence = (command_sequence + 1) & 0xFFFF
+        write_event(
+            "MCU_HIGH_THROTTLE_ARM_TX", "direct_arm_high_throttle",
+            current_state, current_telemetry, pilot_seq, pilot_timestamp,
+        )
+        high_arm_telemetry = control_tick(
+            "direct_arm_high_throttle_probe",
+            high_throttle_setpoint,
+            send_pilot_frame=False,
+        )
+        tests["direct_high_throttle_arm_rejected"] = {
+            "status": "PASS" if not high_arm_telemetry.armed
+            and high_arm_telemetry.commands == (0, 0, 0, 0)
+            else "FAIL",
+            "mcu_armed": high_arm_telemetry.armed,
+            "motor_commands": high_arm_telemetry.commands,
+            "confirmation": "follow-up virtual IMU telemetry",
+        }
+        if high_arm_telemetry.armed or high_arm_telemetry.commands != (0, 0, 0, 0):
+            raise RuntimeError(
+                "MCU remained armed or reported nonzero motors after high-throttle ARM probe"
+            )
+        current_telemetry = high_arm_telemetry
+
         hover_setpoint = PilotSetpoint(0.0, 0.0, 0.0, 0.0, True, 0.3)
         pilot_seq, pilot_timestamp = send_pilot(hover_setpoint, "arm_hover")
         arm_timestamp = int(time.perf_counter() * 1000) & 0xFFFFFFFF
@@ -602,6 +700,79 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
         current_telemetry = arm_telemetry
         if current_telemetry.armed and not vehicle.arm():
             raise RuntimeError("virtual ESC model refused ARM")
+
+        pre_sync_commands = [
+            telemetry.commands
+            for telemetry in run_control_ticks(
+                control_tick, "sync_motor_zero", hover_setpoint, 10
+            )
+        ]
+        if not any(
+            command > 0
+            for commands in pre_sync_commands
+            for command in commands
+        ):
+            raise RuntimeError("armed control did not produce nonzero motor commands before SYNC")
+
+        sync_timestamp = int(time.perf_counter() * 1000) & 0xFFFFFFFF
+        sync_frame, sync_tx_s, sync_rx_s = link.exchange(
+            encode_sync(command_sequence, sync_timestamp),
+            command_sequence, sync_timestamp,
+        )
+        sync_telemetry = decode_motor(sync_frame)
+        command_sequence = (command_sequence + 1) & 0xFFFF
+        write_event(
+            "MCU_SYNC_ZERO_RESPONSE", "sync_motor_zero", current_state,
+            sync_telemetry, mcu_seq=sync_frame.sequence,
+            mcu_timestamp=sync_frame.timestamp_ms,
+            rtt_ms=(sync_rx_s - sync_tx_s) * 1000.0,
+        )
+        tests["sync_motor_zero"] = {
+            "status": "PASS" if not sync_telemetry.armed
+            and sync_telemetry.commands == (0, 0, 0, 0)
+            else "FAIL",
+            "mcu_armed": sync_telemetry.armed,
+            "motor_commands": sync_telemetry.commands,
+        }
+        if sync_telemetry.armed or sync_telemetry.commands != (0, 0, 0, 0):
+            raise RuntimeError("SYNC did not immediately disarm and zero motors")
+        vehicle.disarm()
+
+        rearm_prime_telemetry = control_tick(
+            "rearm_prime_after_sync", hover_setpoint,
+        )
+        tests["rearm_prime_after_sync"] = {
+            "status": "PASS" if not rearm_prime_telemetry.armed
+            and rearm_prime_telemetry.commands == (0, 0, 0, 0)
+            else "FAIL",
+            "mcu_armed": rearm_prime_telemetry.armed,
+            "motor_commands": rearm_prime_telemetry.commands,
+        }
+        if (
+            rearm_prime_telemetry.armed
+            or rearm_prime_telemetry.commands != (0, 0, 0, 0)
+        ):
+            raise RuntimeError("MCU did not remain disarmed while priming after SYNC")
+
+        pilot_seq, pilot_timestamp = send_pilot(hover_setpoint, "rearm_after_sync")
+        rearm_timestamp = int(time.perf_counter() * 1000) & 0xFFFFFFFF
+        rearm_frame, rearm_tx_s, rearm_rx_s = link.exchange(
+            encode_command(command_sequence, rearm_timestamp, CMD_ARM),
+            command_sequence, rearm_timestamp,
+        )
+        arm_telemetry = decode_motor(rearm_frame)
+        command_sequence = (command_sequence + 1) & 0xFFFF
+        write_event(
+            "MCU_REARM_RESPONSE", "rearm_after_sync", current_state,
+            arm_telemetry, pilot_seq, pilot_timestamp,
+            mcu_seq=rearm_frame.sequence, mcu_timestamp=rearm_frame.timestamp_ms,
+            rtt_ms=(rearm_rx_s - rearm_tx_s) * 1000.0,
+        )
+        if not arm_telemetry.armed:
+            raise RuntimeError("MCU did not re-arm after SYNC")
+        current_telemetry = arm_telemetry
+        if not vehicle.arm():
+            raise RuntimeError("virtual ESC model refused re-ARM")
 
         hover_history = []
         hover_armed_throughout = bool(current_telemetry and current_telemetry.armed)
@@ -641,10 +812,12 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
         def run_step_phase(
             name: str, setpoint: PilotSetpoint, target: list[VehicleState],
             count: int = 50,
+            disturbance: tuple[float, float, float] = (0.0, 0.0, 0.0),
         ) -> None:
             stage_armed[name] = bool(current_telemetry and current_telemetry.armed)
-            for _ in range(count):
-                current = control_tick(name, setpoint)
+            for current in run_control_ticks(
+                control_tick, name, setpoint, count, disturbance
+            ):
                 target.append(current_state)
                 stage_armed[name] = stage_armed[name] and current.armed
                 if current.armed and any(command > 0 for command in current.commands):
@@ -664,7 +837,11 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
         run_step_phase("pitch_recovery", hover_setpoint, recovery_states)
         disturbance = (0.002, 0.0, 0.0)
         run_step_phase(
-            "simulated_disturbance", hover_setpoint, disturbance_states, count=25
+            "simulated_disturbance",
+            hover_setpoint,
+            disturbance_states,
+            count=25,
+            disturbance=disturbance,
         )
         stage_armed["disturbance_recovery"] = bool(
             current_telemetry and current_telemetry.armed

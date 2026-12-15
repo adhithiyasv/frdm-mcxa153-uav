@@ -40,6 +40,11 @@ FAILSAFE_REASON_NAMES = (
     "EMERGENCY_STOP",
     "NOT_ARMED",
 )
+FAILSAFE_OK = 0
+FAILSAFE_SENSOR_STALE = 1
+FAILSAFE_INVALID_INPUT = 2
+FAILSAFE_EMERGENCY_STOP = 3
+FAILSAFE_NOT_ARMED = 4
 
 
 @dataclass(frozen=True)
@@ -247,6 +252,152 @@ def decode_motor(frame: Frame) -> MotorTelemetry:
         control_deadline_misses=diagnostics[4],
         failsafe_count=diagnostics[5],
     )
+
+
+class MockMcuSerial:
+    def __init__(self) -> None:
+        self.armed = False
+        self.calibrated = False
+        self.data_valid = False
+        self.estop_latched = False
+        self.reason = FAILSAFE_NOT_ARMED
+        self.throttle = 0.0
+        self.have_sensor_sequence = False
+        self.have_pilot_sequence = False
+        self.last_sensor_timestamp_ms: int | None = None
+        self.last_pilot_timestamp_ms: int | None = None
+        self.responses: list[bytes] = []
+        self._rx = bytearray()
+        self._receive_cycles = 0
+
+    @property
+    def in_waiting(self) -> int:
+        return len(self._rx)
+
+    def read(self, size: int) -> bytes:
+        data = bytes(self._rx[:size])
+        del self._rx[:size]
+        return data
+
+    def write(self, packet: bytes) -> int:
+        request = decode(packet)
+        if request.packet_type == PILOT_SETPOINT:
+            _roll, _pitch, _yaw, throttle, flags = PILOT_FORMAT.unpack(
+                request.payload
+            )
+            self.throttle = 0.0 if flags & PILOT_FLAG_ALTITUDE_HOLD else throttle / 1000.0
+            self.have_pilot_sequence = True
+            self.last_pilot_timestamp_ms = request.timestamp_ms
+        elif request.packet_type == VIRTUAL_IMU:
+            self.data_valid = True
+            self.have_sensor_sequence = True
+            self.last_sensor_timestamp_ms = request.timestamp_ms
+            self.calibrated = True
+            self._respond(request)
+        elif request.packet_type == COMMAND:
+            command = request.payload[0]
+            if command == CMD_ARM:
+                if (
+                    not self.calibrated
+                    or not self.data_valid
+                    or not self.have_sensor_sequence
+                    or not self.have_pilot_sequence
+                    or self._age_ms(
+                        request.timestamp_ms, self.last_sensor_timestamp_ms
+                    ) > 150
+                    or self._age_ms(
+                        request.timestamp_ms, self.last_pilot_timestamp_ms
+                    ) > 300
+                    or self.throttle > 0.05
+                    or self.estop_latched
+                ):
+                    return len(packet)
+                self.armed = True
+                self.reason = FAILSAFE_OK
+            elif command == CMD_DISARM:
+                self.armed = False
+                self.reason = FAILSAFE_NOT_ARMED
+            elif command == CMD_ESTOP:
+                self.armed = False
+                self.estop_latched = True
+                self.reason = FAILSAFE_EMERGENCY_STOP
+            elif command == CMD_RESET:
+                if (
+                    self.estop_latched
+                    and self.calibrated
+                    and self.data_valid
+                    and self.have_sensor_sequence
+                    and self.have_pilot_sequence
+                    and self._age_ms(
+                        request.timestamp_ms, self.last_sensor_timestamp_ms
+                    ) <= 150
+                    and self._age_ms(
+                        request.timestamp_ms, self.last_pilot_timestamp_ms
+                    ) <= 300
+                ):
+                    self.estop_latched = False
+                    self.reason = FAILSAFE_NOT_ARMED
+                else:
+                    return len(packet)
+            self._respond(request)
+        elif request.packet_type == SYNC_PACKET:
+            self.armed = False
+            self.throttle = 0.0
+            self.data_valid = False
+            self.have_sensor_sequence = False
+            self.have_pilot_sequence = False
+            self.last_sensor_timestamp_ms = None
+            self.last_pilot_timestamp_ms = None
+            self.reason = FAILSAFE_NOT_ARMED
+            self._respond(request)
+        else:
+            raise ValueError(f"unsupported mock MCU packet type {request.packet_type}")
+        return len(packet)
+
+    @staticmethod
+    def _age_ms(now_ms: int, then_ms: int | None) -> int:
+        if then_ms is None:
+            return 0xFFFFFFFF
+        return (now_ms - then_ms) & 0xFFFFFFFF
+
+    def _respond(self, request: Frame) -> None:
+        commands = (100, 100, 100, 100) if self.armed else (0, 0, 0, 0)
+        flags = (
+            (FLAG_ARMED if self.armed else 0)
+            | (FLAG_CALIBRATED if self.calibrated else 0)
+            | (FLAG_SENSOR_VALID if self.data_valid else 0)
+            | (FLAG_FAILSAFE_LATCHED if self.estop_latched else 0)
+        )
+        status = MOTOR_STATUS_FORMAT.pack(
+            *commands,
+            flags,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            self.reason,
+        )
+        diagnostics = MOTOR_DIAGNOSTICS_FORMAT.pack(
+            self._receive_cycles,
+            12_000_000,
+            10_000,
+            500,
+            0,
+            0,
+        )
+        self._receive_cycles += 120_000
+        response = encode(Frame(
+            MOTOR_TELEMETRY,
+            request.sequence,
+            request.timestamp_ms,
+            status + diagnostics,
+        ))
+        self.responses.append(response)
+        self._rx.extend(response)
 
 
 class FrameDecoder:

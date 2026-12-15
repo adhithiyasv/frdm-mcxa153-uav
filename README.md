@@ -1,125 +1,119 @@
 # FRDM-MCXA153 UAV
 
-An open-source quadcopter controller in bare-metal C for the NXP FRDM-MCXA153 (Arm Cortex-M33, no hardware FPU). A Python host closes the loop with a 6-DoF virtual aircraft; a Three.js observer and browser touch controller provide live interaction. A custom two-layer Rev A shield routes the external interfaces for the next stage of hardware development.
+This repository builds a bare-metal flight-controller prototype for the NXP FRDM-MCXA153. The MCU runs the attitude, rate, altitude, mixer, arming, and failsafe code; a Python host supplies a 6-DoF virtual aircraft and binary UART telemetry. The Rev A shield routes the intended sensor, receiver, battery-monitoring, and actuator interfaces, but it is not an assembled flight-hardware design.
 
-![Isometric KiCad render of the FRDM-MCXA153 Rev A expansion shield](hardware/shield/images/3dsideview.png)
+![Isometric KiCad render of the Rev A shield](hardware/shield/images/3dsideview.png)
 
-*Rev A KiCad render. The fabrication package has been submitted; this is not a photograph of an assembled board.*
+The render shows the PCB design, not an assembled board.
 
-## Project state
+## Verified state
 
-| Area | Verified or available | Next hardware step |
+| Area | Verified result | Current boundary |
 |---|---|---|
-| Flight controller | `FC_MODE=HIL` on FRDM-MCXA153; calibration, attitude/rate control, altitude hold, Quad-X mixing, failsafes, and numerical motor commands | Physical sensor and ESC PWM HALs; timer-driven scheduling |
-| HIL and UI | 82/82 Python tests; 9/9 live COM5 acceptance stages on the MCU over 477 telemetry samples. Observer and touch controls exercised live. | Bench characterization with real sensors and actuators |
-| Rev A shield | Routed two-layer, 1.6 mm design; prototype fabrication package submitted; KiCad CLI reports 0 ERC errors and 0 DRC errors | Assembly, electrical tests, and an independent actuator inhibit |
+| Firmware | `FC_MODE=HIL` runs on FRDM-MCXA153; calibration, attitude/rate control, altitude hold, Quad-X mixing, arming gates, and failsafes pass | No physical sensor or ESC HALs |
+| Host validation | 91/91 Python tests pass; canonical COM5 acceptance passes 13/13 stages over 490 telemetry samples | Virtual aircraft, sensors, and ESCs only |
+| HIL image | Arm GNU GCC 14.2.1, zero warnings; `m_text` 67,456/130,560 B, `m_data` 7,832/24,576 B, stack `0x1000` | ELF SHA-256 `76F59CAD7A56617457567456D9BFBDAFC28A8CCD05751D5A4AC380FF7D41F513` |
+| Rev A shield | Two-layer KiCad design; 0 ERC errors and 0 DRC errors | Assembly, electrical tests, and independent actuator inhibit remain open |
 
-`FC_MODE=HARDWARE` is intentionally rejected in [CMake](firmware/flight_controller/bringup/CMakeLists.txt). The current firmware sends motor values to *virtual* ESCs; it has no validated physical sensor drivers or ESC outputs. The shield arm switch is a GPIO request, not an independent ESTOP circuit.
+The MCXA153 supports up to 96 MHz. This image intentionally boots on `BOARD_BootClockFRO12M()` at the on-chip 12 MHz oscillator; the live capture estimates 12.061 MHz from the MCU clock. The firmware does not change the MCU clock tree.
 
-## Measured on the MCU
+The canonical capture reports `update_hil_motors()` at 889.016 us mean and 996.0 us maximum. The UART-paced control period measures 15.114 ms mean and 24.486 ms maximum, with 337 of 478 periods above 15 ms. Clock-sync uncertainty is +/-3.824 ms. These numbers describe the HIL path; they do not establish hard real-time flight performance.
 
-The [retained COM5 acceptance run](firmware/flight_controller/bringup/hil_acceptance_com5_live_summary.json) used scripted pilot inputs and virtual IMU/barometer samples over 115200-baud binary UART. Flight-control computation ran on FRDM-MCXA153 silicon; the aircraft, ESCs, and sensors were virtual.
+## Why the UART loop is slower than controller compute
 
-| Live HIL measurement | Result |
+One control exchange sends:
+
+| Frame | Size |
 |---|---:|
-| Acceptance stages / MCU telemetry samples | **9/9 / 477** |
-| Hover mean altitude / target | 0.265 m / 0.300 m |
-| Disturbance roll, peak → final mean absolute | 2.11° → 0.37° |
-| Mean host round-trip time | 14.08 ms |
-| Mean MCU control compute | 892 µs |
-| `SENSOR_STALE` response | Disarmed; motor values `[0, 0, 0, 0]` |
-| Deadline-miss counter / mean control period | 346 / 15.157 ms |
+| `PILOT_SETPOINT` | 22 B |
+| `VIRTUAL_IMU` | 41 B |
+| `MOTOR_TELEMETRY` response | 55 B |
+| **Total** | **118 B** |
 
-Control compute measures `update_hil_motors`; it excludes UART parsing and telemetry transmission. The deadline counter and observed period characterize this USB/UART HIL path, not a hard real-time or flight guarantee. [Sample-by-sample CSV](firmware/flight_controller/bringup/hil_acceptance_com5_live.csv) · [wire protocol](firmware/flight_controller/bringup/protocol.md).
-
-The clean HIL build used Arm GNU GCC 14.2.1 with zero compiler warnings: `m_text` **66,272 / 130,560 B** (50.76% Flash) and `m_data` **5,184 / 24,576 B** (21.09% RAM). The ELF SHA-256 is recorded in the [firmware bring-up guide](firmware/flight_controller/bringup/README.md).
+At 115200 baud with 8 data bits, no parity, and one stop bit, each byte occupies 10 bit times. The 118-byte exchange therefore requires about 10.24 ms on the wire before host scheduling, USB/UART buffering, MCU processing, and telemetry transmission are counted. That explains the roughly 15.1 ms observed loop period despite a roughly 892 us `update_hil_motors()` compute interval.
 
 ## Architecture
 
 ```text
-Touch controller --pilot_cmd--> dashboard_server.py --pilot--> hil_bridge.py
-Three.js observer <--state---- dashboard_server.py <--state-- hil_bridge.py
+Browser controller -> dashboard_server.py -> hil_bridge.py -> binary UART -> MCU
+Browser observer   <- dashboard_server.py <- hil_bridge.py <- binary UART <- MCU
 
-[Virtual ESCs + 6-DoF plant] <--> [hil_bridge.py] <== binary UART ==> [FRDM-MCXA153]
-      sensors --> bridge                VIRTUAL_IMU / PILOT_SETPOINT --> MCU
-      motor values <-- bridge          MOTOR_TELEMETRY <-- MCU
+Virtual plant and sensors -> hil_bridge.py
+MCU motor telemetry       -> hil_bridge.py -> virtual ESC model
 ```
 
-The host advances the virtual plant at a configured **500 Hz**, sends virtual sensor packets at **100 Hz**, and sends pilot packets at **50 Hz**. Accepted sensor packets trigger MCU HIL control updates after calibration. These are configured rates, not measured scheduling guarantees. The MCU owns the complementary attitude estimator, attitude/rate PID, altitude controller, mixer, and disarm decisions. The [firmware guide](firmware/flight_controller/bringup/README.md) records gains, timeouts, and timing limits.
+The host advances the virtual plant at 500 Hz, sends virtual IMU samples at 100 Hz, and sends pilot setpoints at 50 Hz. These are configured targets, not scheduling guarantees. The MCU owns the estimator, PID loops, altitude controller, mixer, and safety decisions.
 
-## Rev A expansion shield
+## Repository layout
 
-| 3D top render | Routed two-layer board |
+| Path | Purpose |
 |---|---|
-| ![Top KiCad render showing shield connector and component placement](hardware/shield/images/3dtopview.png) | ![KiCad board view showing the routed Rev A PCB](hardware/shield/images/pcb.png) |
+| `firmware/flight_controller/bringup/` | MCU firmware, binary protocol, host bridge, acceptance runner, and simulation |
+| `firmware/flight_controller/bringup/tests/` | Python protocol, harness, bridge, dashboard, and simulation tests |
+| `hardware/shield/` | Rev A KiCad project, fabrication files, reports, pin map, and bring-up notes |
+| `hardware/shield/reports/` | KiCad ERC/DRC reports and board inventory |
+| `docs/` | Hardware safety policy and project-level design constraints |
+| `scripts/` | Firmware build and documentation validation |
+| `.github/workflows/ci.yml` | Host tests and documentation-link validation |
 
-*Design views, not assembled-board photographs. The 3D renders show placement; the routed view shows PCB artwork.*
+## Firmware mode gate
 
-| Shield interface | Routed connection |
+`CMakeLists.txt` accepts only `FC_MODE=HIL`. Selecting `FC_MODE=HARDWARE` stops configuration with an explicit error because physical sensor drivers, actuator PWM, and an independently validated arming interlock are not implemented. The HIL build uses numerical motor outputs; it does not drive ESC PWM.
+
+## Rev A shield
+
+| 3D top render | Routed board |
 |---|---|
-| IMU | J5: external ICM-42688-P breakout, SPI1 intent and interrupt |
-| Pressure / expansion | J6: external BMP388; J15: auxiliary I2C0, sharing 3.3 V SDA/SCL and pull-ups |
-| Actuators / receiver | J7–J10: four ESC signal + ground connectors, centre pins NC; J11: UART2 ExpressLRS receiver interface |
-| Power / monitoring | J12: regulated 5 V UBEC through series 1N5819 to `SYS-5V`; J13: 4S battery *measurement* input through a 100 kΩ / 20 kΩ divider and BAT85 clamp |
-| Controls / indication | J14: P3-15 arm-request GPIO; J16: 5 V buzzer output via PN2222A and 1N4148 flyback diode |
+| ![Top KiCad render](hardware/shield/images/3dtopview.png) | ![Routed Rev A PCB](hardware/shield/images/pcb.png) |
 
-The divider's ideal transfer is `V_ADC = V_BAT / 6` (2.8 V at a fully charged 16.8 V 4S pack). The shield has **no onboard 3.3 V regulator, propulsion-power distribution, or independent PWM inhibit**. It draws 3.3 V from the FRDM board; the series 5 V diode does not itself prove USB isolation. PCB net labels do not establish MCU pin mux or breakout compatibility. See the [full pin map](hardware/shield/PINOUT.md), [electrical details](hardware/shield/README.md), and [bench checklist](hardware/shield/BRINGUP_CHECKLIST.md).
+The shield has no onboard 3.3 V regulator, propulsion-power distribution, or independent PWM inhibit. The J14 arm switch is a GPIO request, not an actuator inhibit. The [pin map](hardware/shield/PINOUT.md) records header aliases and interface intent; the [shield guide](hardware/shield/README.md) summarizes the verified design state.
 
-**Fabrication files:** [schematic PDF](hardware/shield/schematic.pdf) · [BOM](hardware/shield/BOM.csv) · [Gerbers and drills](hardware/shield/gerber.zip). The KiCad 10 CLI reports record **0 ERC errors / 97 warnings**, **0 DRC errors / 68 warnings**, **0 unconnected items**, and **0 schematic parity issues**. These checks do not replace physical assembly and electrical testing.
+**Fabrication files:** [schematic PDF](hardware/shield/schematic.pdf) · [BOM](hardware/shield/BOM.csv) · [Gerbers and drills](hardware/shield/gerber.zip). KiCad reports 0 ERC errors and 0 DRC errors. Warnings remain, and no assembled-board test replaces the required electrical and actuator checks.
 
 ## Build, test, and run
 
-Each PowerShell block starts from anywhere inside the repository. Host tests do not need a board:
+Run host tests from the bring-up directory:
 
 ```powershell
-Set-Location (git rev-parse --show-toplevel)
 Set-Location firmware\flight_controller\bringup
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m unittest discover -s tests -q
+.\.venv\Scripts\python.exe -m unittest discover -s tests -q
 ```
 
-For the HIL firmware, install the MCUXpresso SDK and Arm GNU toolchain, then supply their paths and the MCUX Python environment:
+Configure and build the HIL firmware with the MCUXpresso SDK and Arm GNU toolchain:
 
 ```powershell
-Set-Location (git rev-parse --show-toplevel)
 $env:MCUX_SDK_ROOT = '<path-to-MCUXpresso-SDK>'
 $env:ARMGCC_DIR = '<path-to-Arm-GNU-toolchain>'
-$env:PYTHON_EXE = '<path-to-MCUX-Python>\python.exe'
-$env:MCUX_VENV_PATH = Split-Path -Parent $env:PYTHON_EXE
 Set-Location firmware\flight_controller\bringup
 cmake --fresh --preset debug -DFC_MODE=HIL
 cmake --build debug --target frdm_mcxa153_uav
 ```
 
-The repository-root [build wrapper](scripts/build_firmware.ps1) checks prerequisites and prints the ELF hash:
+Run one serial client at a time:
 
 ```powershell
-Set-Location (git rev-parse --show-toplevel)
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build_firmware.ps1 -Clean
-```
-
-Flash `firmware\flight_controller\bringup\debug\frdm_mcxa153_uav.elf` using your configured FRDM-MCXA153 debug setup. The repository does not yet specify a verified flashing command. With the flashed board connected, run **one** serial client at a time on the appropriate COM port (COM5 in the retained run):
-
-```powershell
-Set-Location (git rev-parse --show-toplevel)
-Set-Location firmware\flight_controller\bringup
 python hil_bridge.py --port COM5 --baud 115200
-```
-
-The bridge serves the [3D observer](http://127.0.0.1:8766/) and [touch controller](http://127.0.0.1:8766/controller). To repeat scripted live acceptance, stop the bridge and run:
-
-```powershell
-Set-Location (git rev-parse --show-toplevel)
-Set-Location firmware\flight_controller\bringup
 python run_hil_acceptance.py --port COM5 --baud 115200
 ```
 
+The acceptance runner writes the [live summary](firmware/flight_controller/bringup/hil_acceptance_com5_live_summary.json) and [correlated CSV](firmware/flight_controller/bringup/hil_acceptance_com5_live.csv). The [binary protocol](firmware/flight_controller/bringup/protocol.md) defines the wire format.
+
+## Phase 2 roadmap
+
+1. Validate physical IMU and barometer drivers, then add sensor self-tests and calibration evidence.
+2. Assign and validate FlexPWM channels, ESC signaling, and a fail-safe actuator inhibit.
+3. Add independent ESTOP hardware, power monitoring, and bench-current/voltage measurements.
+4. Replace packet-triggered HIL control with a bounded real-time scheduler only after timing and fault-injection tests pass.
+5. Verify assembled shield behavior, connector pin mux, receiver UART, and battery measurement under real supply conditions.
+
 ## Further reading
 
-- [Firmware and HIL bring-up](firmware/flight_controller/bringup/README.md) · [binary UART protocol](firmware/flight_controller/bringup/protocol.md)
-- [Shield details](hardware/shield/README.md) · [pinout](hardware/shield/PINOUT.md) · [component functions](hardware/shield/docs/component_functions.md) · [bring-up checklist](hardware/shield/BRINGUP_CHECKLIST.md)
-- [Hardware safety gate](docs/HARDWARE_SAFETY_GATE.md) · [virtual-plant experiments](firmware/flight_controller/bringup/FLIGHT_DYNAMICS_VALIDATION.md) · [replay determinism](firmware/flight_controller/bringup/REPLAY_DETERMINISM_REPORT.md)
+- [Firmware and HIL bring-up](firmware/flight_controller/bringup/README.md)
+- [Binary UART protocol](firmware/flight_controller/bringup/protocol.md)
+- [Shield details](hardware/shield/README.md)
+- [Pin map](hardware/shield/PINOUT.md)
+- [Hardware safety gate](docs/HARDWARE_SAFETY_GATE.md)
+- [Flight dynamics validation](firmware/flight_controller/bringup/FLIGHT_DYNAMICS_VALIDATION.md)
+- [Replay determinism report](firmware/flight_controller/bringup/REPLAY_DETERMINISM_REPORT.md)
 
 Licensed under [Apache-2.0](LICENSE).

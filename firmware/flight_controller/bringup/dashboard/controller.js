@@ -271,7 +271,7 @@ byId("armButton").addEventListener("pointerdown", (event) => {
     axes.arm = !axes.arm;
     byId("armButton").textContent = axes.arm ? "HOLD TO DISARM" : "HOLD TO ARM";
     byId("armButton").classList.toggle("armed", axes.arm);
-    showMessage(axes.arm ? "Arm requested. Verify MCU ARMED state before flight." :
+    showMessage(axes.arm ? "HIL simulation only - verify MCU ARMED state before virtual flight (no ESC outputs)." :
       "Disarm requested.");
     sendPilotCommand();
   }, ARM_HOLD_MS);

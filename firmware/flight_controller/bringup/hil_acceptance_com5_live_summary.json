@@ -14,23 +14,64 @@
     "clock_sync": {
       "status": "PASS",
       "samples": 5,
-      "best_rtt_ms": 7.7481999978772365,
-      "uncertainty_ms": 3.8740999989386182
+      "best_rtt_ms": 7.647099999303464,
+      "uncertainty_ms": 3.823549999651732
     },
     "neutral_calibration": {
       "status": "PASS",
       "samples": 12,
       "mcu_calibrated": true
     },
+    "truncated_frame_recovery": {
+      "status": "PASS",
+      "mcu_armed": false,
+      "motor_commands": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "direct_high_throttle_arm_rejected": {
+      "status": "PASS",
+      "mcu_armed": false,
+      "motor_commands": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "confirmation": "follow-up virtual IMU telemetry"
+    },
     "arm": {
       "status": "PASS",
       "mcu_armed": true
     },
+    "sync_motor_zero": {
+      "status": "PASS",
+      "mcu_armed": false,
+      "motor_commands": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "rearm_prime_after_sync": {
+      "status": "PASS",
+      "mcu_armed": false,
+      "motor_commands": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
     "hover_stability": {
       "status": "PASS",
       "target_altitude_m": 0.3,
-      "final_altitude_mean_m": 0.26489501621248857,
-      "final_vertical_speed_mean_m_s": 0.1797558605418334,
+      "final_altitude_mean_m": 0.268449021724895,
+      "final_vertical_speed_mean_m_s": 0.11106734157022913,
       "max_roll_pitch_deg": 0.0,
       "mcu_armed_throughout": true,
       "thresholds": {
@@ -48,8 +89,8 @@
     },
     "disturbance_rejection": {
       "status": "PASS",
-      "peak_roll_deg": 2.1099633093234176,
-      "final_mean_abs_roll_deg": 0.37164967752052813,
+      "peak_roll_deg": 1.8447577747910366,
+      "final_mean_abs_roll_deg": 0.374343803734454,
       "mcu_armed_throughout": true
     },
     "pilot_timeout_failsafe": {
@@ -79,37 +120,37 @@
   },
   "timing": {
     "host_rtt_ms": {
-      "count": 477,
-      "min": 12.16510000085691,
-      "mean": 14.082125157405953,
-      "max": 15.97139999648789,
-      "p99": 14.619200002925936
+      "count": 490,
+      "min": 11.600600002566352,
+      "mean": 14.16853632649041,
+      "max": 14.842100001260405,
+      "p99": 14.736600001924671
     },
     "packet_age_at_mcu_ingress_ms": {
-      "count": 477,
-      "min": 5.381112234317698,
-      "mean": 7.0431844737801494,
-      "max": 11.041316654882394,
-      "p99": 10.685483328416012
+      "count": 490,
+      "min": 5.340815980162006,
+      "mean": 7.031111401515865,
+      "max": 11.18411666539032,
+      "p99": 10.844216663826955
     },
     "mcu_control_period_us": {
-      "count": 467,
-      "min": 12965.0,
-      "mean": 15157.057815845825,
-      "max": 25312.0,
-      "p99": 17005.0
+      "count": 478,
+      "min": 12854.0,
+      "mean": 15113.86820083682,
+      "max": 24486.0,
+      "p99": 16988.0
     },
     "mcu_control_duration_us": {
-      "count": 477,
+      "count": 490,
       "min": 0.0,
-      "mean": 892.1928721174004,
-      "max": 995.0,
+      "mean": 889.0163265306122,
+      "max": 996.0,
       "p99": 995.0
     },
-    "mcu_deadline_misses_total": 346,
+    "mcu_deadline_misses_total": 337,
     "mcu_failsafe_count": 1,
-    "clock_sync_uncertainty_ms": 3.8740999989386182,
-    "mcu_clock_hz_estimate": 12060308.27534013
+    "clock_sync_uncertainty_ms": 3.823549999651732,
+    "mcu_clock_hz_estimate": 12060713.083323834
   },
   "notes": [
     "MCU packet age is estimated from serial-exchange host midpoints; the cycle-rate fit uses matched MCU telemetry and uncertainty is at least half the best SYNC RTT.",
@@ -117,6 +158,6 @@
     "Hover thresholds are simulation acceptance thresholds, not physical-flight criteria."
   ],
   "csv_log": "hil_acceptance_com5_live.csv",
-  "sample_count": 477,
+  "sample_count": 490,
   "final_safety_action": "DISARM transmitted"
 }

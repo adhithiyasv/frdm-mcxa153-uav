@@ -17,7 +17,7 @@ jobs:
       - name: Install host dependencies
         working-directory: firmware/flight_controller/bringup
         run: python -m pip install -r requirements.txt
-      - name: Run 82-test Python suite
+      - name: Run Python suite
         working-directory: firmware/flight_controller/bringup
         run: python -m unittest discover -s tests -q
       - name: Check documentation links

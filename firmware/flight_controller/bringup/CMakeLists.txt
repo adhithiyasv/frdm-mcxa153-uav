@@ -42,6 +42,9 @@ mcux_add_source(
 )
 
 target_compile_definitions(${MCUX_SDK_PROJECT_NAME} PRIVATE ${FC_MODE_DEFINE})
+target_link_options(${MCUX_SDK_PROJECT_NAME} PRIVATE
+    "-Wl,--defsym=__stack_size__=0x1000"
+)
 
 include(${SdkRootDirPath}/${board_root}/${board}/demo_apps/led_blinky/reconfig.cmake OPTIONAL)
 

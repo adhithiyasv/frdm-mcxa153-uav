@@ -15,6 +15,7 @@
 #define HIL_ALTITUDE_PROPORTIONAL_GAIN 0.045f
 #define HIL_ALTITUDE_DERIVATIVE_GAIN 0.050f
 #define HIL_ALTITUDE_THROTTLE_MAX 0.70f
+#define HIL_LOW_THROTTLE_ARM_MAX 0.05f
 #define HIL_CONTROL_DEADLINE_MS 15U
 
 static bool sequence_is_newer(uint32_t sequence, uint32_t previous)
@@ -446,8 +447,8 @@ bool FLIGHT_CONTROLLER_HandleHilPacket(flight_controller_t *controller,
         {
             return false;
         }
+        disarm(controller, FAILSAFE_NOT_ARMED, false);
         FAILSAFE_Disarm(&controller->failsafe, FAILSAFE_NOT_ARMED, false);
-        reset_control_setpoint(controller);
         controller->hilMode = true;
         controller->dataValid = false;
         controller->haveHilSensorSequence = false;
@@ -558,6 +559,17 @@ bool FLIGHT_CONTROLLER_HandleHilPacket(flight_controller_t *controller,
                 {
                     *errorCode = "sensor_stale";
                     return false;
+                }
+                if (controller->setpoint.throttle > HIL_LOW_THROTTLE_ARM_MAX)
+                {
+                    *errorCode = "throttle_above_5_percent";
+                    return false;
+                }
+                if (controller->altitudeHoldEnabled)
+                {
+                    controller->altitudeTargetM = controller->altitudeEstimateM;
+                    controller->setpoint.throttle = 0.0f;
+                    controller->throttle = 0.0f;
                 }
                 if (!FAILSAFE_TryArm(&controller->failsafe, true, true))
                 {

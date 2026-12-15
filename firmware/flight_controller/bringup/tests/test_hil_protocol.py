@@ -14,6 +14,7 @@ from hil_protocol import (
     MOTOR_FORMAT,
     MOTOR_STATUS_FORMAT,
     MOTOR_TELEMETRY,
+    MockMcuSerial,
     MotorTelemetry,
     IMU_FORMAT,
     PilotSetpoint,
@@ -26,6 +27,7 @@ from hil_protocol import (
     encode_sync,
     encode_virtual_imu,
 )
+from run_hil_acceptance import SerialHIL
 
 
 class HilProtocolTests(unittest.TestCase):
@@ -40,6 +42,23 @@ class HilProtocolTests(unittest.TestCase):
         command = decode(encode_command(4, 321, CMD_ARM))
         self.assertEqual(command.packet_type, 4)
         self.assertEqual(command.payload, bytes((CMD_ARM,)))
+
+    def test_mock_sync_preserves_calibration_and_estop_latch(self):
+        mcu = MockMcuSerial()
+        mcu.calibrated = True
+        mcu.estop_latched = True
+        mcu.reason = 3
+
+        frame, _, _ = SerialHIL(mcu).exchange(encode_sync(1, 10), 1, 10)
+        telemetry = decode_motor(frame)
+
+        self.assertTrue(mcu.calibrated)
+        self.assertTrue(mcu.estop_latched)
+        self.assertFalse(mcu.data_valid)
+        self.assertFalse(mcu.have_sensor_sequence)
+        self.assertFalse(mcu.have_pilot_sequence)
+        self.assertEqual(telemetry.failsafe_reason, "NOT_ARMED")
+        self.assertTrue(telemetry.failsafe_latched)
 
     def test_pilot_sensor_and_mcu_motor_round_trip(self):
         pilot = PilotSetpoint(12.34, -9.87, 1.234, 0.6)
@@ -154,6 +173,15 @@ class HilProtocolTests(unittest.TestCase):
         self.assertEqual(decoder.invalid_frames, 1)
         self.assertEqual(decoder.crc_errors, 1)
         self.assertEqual(decoder.malformed_frames, 0)
+
+    def test_truncated_frame_then_valid_frame_recovers(self):
+        valid = encode_sync(2, 2)
+        decoder = FrameDecoder()
+        frames = decoder.feed(valid[:8])
+        self.assertEqual(frames, [])
+        frames = decoder.feed(valid[8:])
+        self.assertEqual([frame.sequence for frame in frames], [2])
+        self.assertEqual(decoder.invalid_frames, 0)
 
     def test_encode_rejects_out_of_range_values(self):
         with self.assertRaises(ValueError):

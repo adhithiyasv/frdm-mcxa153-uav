@@ -7,18 +7,29 @@ from pathlib import Path
 from unittest.mock import patch
 
 from hil_protocol import (
+    CMD_ARM,
     MOTOR_BASE_FORMAT,
     MOTOR_TELEMETRY,
     Frame,
+    MockMcuSerial,
     MotorTelemetry,
+    PilotSetpoint,
+    VirtualImuMeasurement,
+    decode_motor,
     encode,
+    encode_command,
+    encode_pilot,
+    encode_sync,
+    encode_virtual_imu,
 )
 from run_hil_acceptance import (
     McuClockMapper,
     SerialHIL,
     distribution,
     pilot_timeout_failsafe_passed,
+    run_control_ticks,
     run_acceptance,
+    truncated_frame_recovery_passed,
 )
 
 
@@ -50,6 +61,34 @@ class HILAcceptanceHelperTests(unittest.TestCase):
         self.assertEqual(result, 2)
         self.assertEqual(summary["status"], "NOT_RUN")
         self.assertEqual(summary["schema"], "frdm-mcxa153-uav-hil-acceptance-v1")
+
+    def test_unavailable_port_does_not_overwrite_existing_output(self):
+        serial_module = types.ModuleType("serial")
+        serial_module.__path__ = []
+        tools_module = types.ModuleType("serial.tools")
+        tools_module.__path__ = []
+        ports_module = types.ModuleType("serial.tools.list_ports")
+        ports_module.comports = lambda: []
+        tools_module.list_ports = ports_module
+        serial_module.tools = tools_module
+
+        with tempfile.TemporaryDirectory() as directory:
+            summary_path = Path(directory) / "summary.json"
+            summary_path.write_text("canonical", encoding="utf-8")
+            with patch.dict(sys.modules, {
+                "serial": serial_module,
+                "serial.tools": tools_module,
+                "serial.tools.list_ports": ports_module,
+            }):
+                with self.assertRaisesRegex(FileExistsError, "acceptance output exists"):
+                    run_acceptance(
+                        "COM_UNAVAILABLE",
+                        115200,
+                        Path(directory) / "capture.csv",
+                        summary_path,
+                    )
+
+            self.assertEqual(summary_path.read_text(encoding="utf-8"), "canonical")
 
     def test_distribution_uses_nearest_rank_p99(self):
         self.assertEqual(
@@ -187,6 +226,176 @@ class HILAcceptanceHelperTests(unittest.TestCase):
             port.read_sizes,
             [split_at, 1, len(frame_bytes) - split_at - 1],
         )
+
+    def test_serial_hil_coalesces_back_to_back_control_frames(self):
+        class RecordingSerial:
+            def __init__(self):
+                self.writes = []
+
+            def write(self, packet):
+                self.writes.append(packet)
+                return len(packet)
+
+        pilot_frame = encode_pilot(
+            7, 123, PilotSetpoint(0.0, 0.0, 0.0, 0.0),
+        )
+        sensor_frame = encode_virtual_imu(
+            7, 123,
+            VirtualImuMeasurement(
+                (0.0, 0.0, -9.80665), (0.0, 0.0, 0.0), 101325.0,
+            ),
+        )
+        port = RecordingSerial()
+
+        SerialHIL(port).send_frames((pilot_frame, sensor_frame))
+
+        self.assertEqual(port.writes, [pilot_frame + sensor_frame])
+
+    def test_control_ticks_forward_disturbance_torque(self):
+        disturbances = []
+
+        def control_tick(_stage, _setpoint, disturbance=(0.0, 0.0, 0.0)):
+            disturbances.append(disturbance)
+            return MotorTelemetry(
+                commands=(0, 0, 0, 0),
+                armed=True,
+                calibrated=True,
+                attitude_deg=(0.0, 0.0, 0.0),
+                angular_rate_rad_s=(0.0, 0.0, 0.0),
+            )
+
+        torque = (0.002, -0.001, 0.0005)
+        run_control_ticks(
+            control_tick,
+            "simulated_disturbance",
+            PilotSetpoint(0.0, 0.0, 0.0, 0.0, True, 0.3),
+            3,
+            torque,
+        )
+
+        self.assertEqual(disturbances, [torque, torque, torque])
+
+    def test_truncated_frame_recovery_requires_zero_motor_commands(self):
+        zero = MotorTelemetry(
+            commands=(0, 0, 0, 0),
+            armed=False,
+            calibrated=True,
+            attitude_deg=(0.0, 0.0, 0.0),
+            angular_rate_rad_s=(0.0, 0.0, 0.0),
+        )
+        nonzero = MotorTelemetry(
+            commands=(1, 0, 0, 0),
+            armed=False,
+            calibrated=True,
+            attitude_deg=(0.0, 0.0, 0.0),
+            angular_rate_rad_s=(0.0, 0.0, 0.0),
+        )
+
+        self.assertTrue(truncated_frame_recovery_passed(zero))
+        self.assertFalse(truncated_frame_recovery_passed(nonzero))
+
+    def test_rejected_high_throttle_arm_is_confirmed_by_imu_telemetry(self):
+        mcu = MockMcuSerial()
+        link = SerialHIL(mcu)
+        link.send(encode_pilot(
+            6, 122, PilotSetpoint(0.0, 0.0, 0.0, 0.0),
+        ))
+        frame, _, _ = link.exchange(
+            encode_virtual_imu(
+                6, 123,
+                VirtualImuMeasurement(
+                    (0.0, 0.0, -9.80665), (0.0, 0.0, 0.0), 101325.0,
+                ),
+            ),
+            6,
+            123,
+        )
+        self.assertFalse(decode_motor(frame).armed)
+        self.assertTrue(decode_motor(frame).sensor_valid)
+
+        link.send(encode_pilot(
+            7, 124, PilotSetpoint(0.0, 0.0, 0.0, 0.60),
+        ))
+        link.send(encode_command(1, 125, CMD_ARM))
+        self.assertEqual(len(mcu.responses), 1)
+
+        probe_sequence = 12
+        probe_timestamp = 234
+        frame, _, _ = link.exchange(
+            encode_virtual_imu(
+                probe_sequence,
+                probe_timestamp,
+                VirtualImuMeasurement(
+                    (0.0, 0.0, -9.80665), (0.0, 0.0, 0.0), 101325.0,
+                ),
+            ),
+            probe_sequence,
+            probe_timestamp,
+        )
+        telemetry = decode_motor(frame)
+
+        self.assertFalse(telemetry.armed)
+        self.assertEqual(telemetry.commands, (0, 0, 0, 0))
+        self.assertEqual(len(mcu.responses), 2)
+
+    def test_sync_clears_mock_arm_freshness_until_new_sensor_and_pilot(self):
+        mcu = MockMcuSerial()
+        link = SerialHIL(mcu)
+
+        frame, _, _ = link.exchange(encode_sync(0, 200), 0, 200)
+        self.assertFalse(decode_motor(frame).armed)
+        link.send(encode_command(1, 201, CMD_ARM))
+        self.assertEqual(len(mcu.responses), 1)
+
+        frame, _, _ = link.exchange(
+            encode_virtual_imu(
+                10, 202,
+                VirtualImuMeasurement(
+                    (0.0, 0.0, -9.80665), (0.0, 0.0, 0.0), 101325.0,
+                ),
+            ),
+            10,
+            202,
+        )
+        self.assertFalse(decode_motor(frame).armed)
+        link.send(encode_command(2, 203, CMD_ARM))
+        self.assertEqual(len(mcu.responses), 2)
+
+        link.send(encode_pilot(
+            1, 204, PilotSetpoint(0.0, 0.0, 0.0, 0.05),
+        ))
+        frame, _, _ = link.exchange(encode_command(3, 205, CMD_ARM), 3, 205)
+
+        self.assertTrue(decode_motor(frame).armed)
+        self.assertEqual(decode_motor(frame).commands, (100, 100, 100, 100))
+
+    def test_sync_zeroes_preexisting_nonzero_motor_commands(self):
+        mcu = MockMcuSerial()
+        link = SerialHIL(mcu)
+        link.send(encode_pilot(
+            1, 204, PilotSetpoint(0.0, 0.0, 0.0, 0.05),
+        ))
+        frame, _, _ = link.exchange(
+            encode_virtual_imu(
+                10,
+                205,
+                VirtualImuMeasurement(
+                    (0.0, 0.0, -9.80665), (0.0, 0.0, 0.0), 101325.0,
+                ),
+            ),
+            10,
+            205,
+        )
+        self.assertFalse(decode_motor(frame).armed)
+        frame, _, _ = link.exchange(encode_command(3, 206, CMD_ARM), 3, 206)
+        armed = decode_motor(frame)
+        self.assertTrue(armed.armed)
+        self.assertTrue(any(command > 0 for command in armed.commands))
+
+        frame, _, _ = link.exchange(encode_sync(4, 207), 4, 207)
+        synced = decode_motor(frame)
+        self.assertFalse(synced.armed)
+        self.assertEqual(synced.commands, (0, 0, 0, 0))
 
 
 if __name__ == "__main__":
