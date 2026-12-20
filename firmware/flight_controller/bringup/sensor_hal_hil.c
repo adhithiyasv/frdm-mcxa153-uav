@@ -1,5 +1,6 @@
 #include "sensor_hal.h"
 
+#include <math.h>
 #include <string.h>
 
 #if !defined(FC_MODE_HIL)
@@ -35,5 +36,15 @@ bool SENSOR_HAL_DecodeVirtualImu(const hil_packet_t *packet,
     sample->gy = (float)read_i32(&packet->payload[16]) * 0.00001f;
     sample->gz = (float)read_i32(&packet->payload[20]) * 0.00001f;
     sample->pressure_pa = read_i32(&packet->payload[24]);
+    if (!isfinite(sample->ax) || !isfinite(sample->ay) ||
+        !isfinite(sample->az) || (fabsf(sample->ax) > 156.0f) ||
+        (fabsf(sample->ay) > 156.0f) || (fabsf(sample->az) > 156.0f) ||
+        !isfinite(sample->gx) || !isfinite(sample->gy) ||
+        !isfinite(sample->gz) || (fabsf(sample->gx) > 35.0f) ||
+        (fabsf(sample->gy) > 35.0f) || (fabsf(sample->gz) > 35.0f) ||
+        (sample->pressure_pa < 10000) || (sample->pressure_pa > 120000))
+    {
+        return false;
+    }
     return true;
 }

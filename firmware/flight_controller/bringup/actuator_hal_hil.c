@@ -26,6 +26,10 @@ bool ACTUATOR_HAL_Apply(const motor_outputs_t *requested, bool armed,
     if ((requested->m1 > 1000U) || (requested->m2 > 1000U) ||
         (requested->m3 > 1000U) || (requested->m4 > 1000U))
     {
+        effective->m1 = 0U;
+        effective->m2 = 0U;
+        effective->m3 = 0U;
+        effective->m4 = 0U;
         return false;
     }
 

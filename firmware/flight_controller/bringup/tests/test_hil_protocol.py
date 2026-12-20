@@ -57,7 +57,7 @@ class HilProtocolTests(unittest.TestCase):
         self.assertFalse(mcu.data_valid)
         self.assertFalse(mcu.have_sensor_sequence)
         self.assertFalse(mcu.have_pilot_sequence)
-        self.assertEqual(telemetry.failsafe_reason, "NOT_ARMED")
+        self.assertEqual(telemetry.failsafe_reason, "EMERGENCY_STOP")
         self.assertTrue(telemetry.failsafe_latched)
 
     def test_pilot_sensor_and_mcu_motor_round_trip(self):
@@ -173,6 +173,62 @@ class HilProtocolTests(unittest.TestCase):
         self.assertEqual(decoder.invalid_frames, 1)
         self.assertEqual(decoder.crc_errors, 1)
         self.assertEqual(decoder.malformed_frames, 0)
+
+    def test_decoder_rejects_single_bit_corruption_in_every_frame_byte(self):
+        frame = encode_virtual_imu(
+            4, 321,
+            VirtualImuMeasurement(
+                (0.0, 0.0, -9.80665), (0.0, 0.0, 0.0), 101325.0,
+            ),
+        )
+        for index in range(len(frame)):
+            for bit in range(8):
+                damaged = bytearray(frame)
+                damaged[index] ^= 1 << bit
+                with self.subTest(byte=index, bit=bit):
+                    self.assertEqual(FrameDecoder().feed(damaged), [])
+
+    def test_mock_handles_batched_frames_and_emits_full_telemetry(self):
+        mcu = MockMcuSerial()
+        mcu.write(encode_sync(1, 0))
+        sync_response = mcu.read(512)
+        sync_telemetry = decode(sync_response)
+        self.assertEqual(len(sync_telemetry.payload), 42)
+        self.assertEqual(decode_motor(sync_telemetry).commands, (0, 0, 0, 0))
+
+        pilot = PilotSetpoint(0.0, 0.0, 0.0, 0.0)
+        sensor = VirtualImuMeasurement(
+            (0.0, 0.0, -9.80665), (0.0, 0.0, 0.0), 101325.0
+        )
+        imu_frames = b"".join(
+            encode_virtual_imu(sequence, 20 + sequence * 10, sensor)
+            for sequence in range(10)
+        )
+        mcu.write(encode_pilot(1, 10, pilot) + imu_frames)
+
+        telemetry_frames = [decode(mcu.read(512)) for _ in range(10)]
+        for telemetry_frame in telemetry_frames:
+            self.assertEqual(len(telemetry_frame.payload), 42)
+        self.assertEqual(telemetry_frames[-1].sequence, 9)
+        telemetry = decode_motor(telemetry_frames[-1])
+        self.assertTrue(telemetry.sensor_valid)
+        self.assertTrue(telemetry.calibrated)
+
+    def test_decoder_finds_frame_embedded_in_bad_candidate(self):
+        oversized_candidate = bytearray(encode_virtual_imu(
+            1, 123,
+            VirtualImuMeasurement(
+                (0.0, 0.0, -9.80665), (0.0, 0.0, 0.0), 101325.0,
+            ),
+        ))
+        oversized_candidate[10] = 40
+        valid = encode_sync(9, 456)
+        decoder = FrameDecoder()
+
+        frames = decoder.feed(bytes(oversized_candidate) + valid)
+
+        self.assertEqual(frames, [Frame(1, 9, 456)])
+        self.assertGreater(decoder.invalid_frames, 0)
 
     def test_truncated_frame_then_valid_frame_recovers(self):
         valid = encode_sync(2, 2)

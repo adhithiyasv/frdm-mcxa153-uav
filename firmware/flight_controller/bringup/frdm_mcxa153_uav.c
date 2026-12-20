@@ -1,5 +1,8 @@
 #include "app.h"
 #include "fsl_common.h"
+#include "fsl_gpio.h"
+#include "fsl_port.h"
+#include "fsl_pwm.h"
 #include "flight_controller.h"
 #include "hil_protocol.h"
 #include "led_pwm_sim.h"
@@ -25,7 +28,6 @@ static bool s_rxOverflow;
 static bool s_rxDiscarding;
 static bool s_receivedFirstLine;
 static uint32_t s_hilPartialStartCycles;
-static uint16_t s_hilDecodeFaultCount;
 static char s_lastControllerState[16];
 static bool s_haveImuDiagnostics;
 static bool s_lastCalibrated;
@@ -35,6 +37,43 @@ static int32_t s_lastFilterTau;
 static int32_t s_lastGyroBiasX;
 static int32_t s_lastGyroBiasY;
 static int32_t s_lastGyroBiasZ;
+
+static void fault_safe_halt(void)
+{
+    const uint32_t rgbMask = (1UL << 12U) | (1UL << 13U) | (1UL << 0U);
+
+    __disable_irq();
+    FLEXPWM0->OUTEN = 0U;
+    PORT_SetPinMux(PORT3, 12U, kPORT_MuxAlt0);
+    PORT_SetPinMux(PORT3, 13U, kPORT_MuxAlt0);
+    PORT_SetPinMux(PORT3, 0U, kPORT_MuxAlt0);
+    GPIO_PortSet(GPIO3, rgbMask);
+    GPIO_PortClear(GPIO3, 1UL << 12U);
+    for (;;)
+    {
+        __NOP();
+    }
+}
+
+void HardFault_Handler(void)
+{
+    fault_safe_halt();
+}
+
+void MemManage_Handler(void)
+{
+    fault_safe_halt();
+}
+
+void BusFault_Handler(void)
+{
+    fault_safe_halt();
+}
+
+void UsageFault_Handler(void)
+{
+    fault_safe_halt();
+}
 
 static void update_status_led(void)
 {
@@ -307,7 +346,7 @@ static void hil_write_i16_scaled(uint8_t *destination, float value, float scale)
     hil_write_u16(destination, (uint16_t)(int16_t)rounded);
 }
 
-static void send_hil_motor_telemetry(uint16_t sequence, uint32_t timestampMs)
+static bool send_hil_motor_telemetry(uint16_t sequence, uint32_t timestampMs)
 {
     hil_packet_t packet;
     uint8_t frame[HIL_FRAME_MAX];
@@ -357,11 +396,12 @@ static void send_hil_motor_telemetry(uint16_t sequence, uint32_t timestampMs)
     hil_write_u16(&packet.payload[40], s_controller.hilFailsafeCount);
     if (HIL_Encode(&packet, frame, sizeof(frame), &frameLength))
     {
-        (void)UART_Write(frame, frameLength);
+        return UART_Write(frame, frameLength);
     }
+    return false;
 }
 
-static void process_hil_frame(void)
+static bool process_hil_frame(void)
 {
     hil_packet_t packet;
     const char *errorCode = NULL;
@@ -369,15 +409,7 @@ static void process_hil_frame(void)
 
     if (!HIL_Decode(s_hilFrame, s_hilFrameLength, &packet))
     {
-        if (s_hilDecodeFaultCount < UINT16_MAX)
-        {
-            s_hilDecodeFaultCount++;
-        }
-        (void)send_line("ERROR,HIL_FRAME,decode_fault");
-        s_hilFrameActive = false;
-        s_hilFrameLength = 0U;
-        s_hilExpectedLength = 0U;
-        return;
+        return false;
     }
     s_receivedFirstLine = true;
     accepted = FLIGHT_CONTROLLER_HandleHilPacket(
@@ -388,7 +420,88 @@ static void process_hil_frame(void)
         (accepted && ((packet.type == HIL_PACKET_COMMAND) ||
                       (packet.type == HIL_PACKET_SYNC))))
     {
-        send_hil_motor_telemetry(packet.sequence, packet.timestamp_ms);
+        if (!send_hil_motor_telemetry(packet.sequence, packet.timestamp_ms))
+        {
+            FLIGHT_CONTROLLER_HandleInvalid(&s_controller);
+            update_status_led();
+        }
+    }
+    return true;
+}
+
+static void reset_hil_parser(void)
+{
+    s_hilFrameActive = false;
+    s_hilFrameLength = 0U;
+    s_hilExpectedLength = 0U;
+}
+
+static void rescan_hil_frame(void)
+{
+    uint8_t buffered[HIL_FRAME_MAX];
+    uint32_t bufferedLength = s_hilFrameLength;
+    uint32_t offset = 1U;
+
+    memcpy(buffered, s_hilFrame, bufferedLength);
+    reset_hil_parser();
+    while (offset < bufferedLength)
+    {
+        uint32_t remaining;
+        uint32_t expectedLength;
+        uint8_t payloadLength;
+
+        while ((offset < bufferedLength) && (buffered[offset] != 0xA5U))
+        {
+            offset++;
+        }
+        if (offset >= bufferedLength)
+        {
+            return;
+        }
+        remaining = bufferedLength - offset;
+        if ((remaining == 1U) || (buffered[offset + 1U] != 0x5AU))
+        {
+            offset++;
+            continue;
+        }
+        if (remaining < 11U)
+        {
+            memcpy(s_hilFrame, &buffered[offset], remaining);
+            s_hilFrameLength = remaining;
+            s_hilFrameActive = true;
+            s_hilPartialStartCycles = SYSTEM_TIME_GetCycles();
+            return;
+        }
+        payloadLength = buffered[offset + 10U];
+        if (payloadLength > HIL_PAYLOAD_MAX)
+        {
+            offset++;
+            continue;
+        }
+        expectedLength = 13U + payloadLength;
+        if (remaining < expectedLength)
+        {
+            memcpy(s_hilFrame, &buffered[offset], remaining);
+            s_hilFrameLength = remaining;
+            s_hilExpectedLength = expectedLength;
+            s_hilFrameActive = true;
+            s_hilPartialStartCycles = SYSTEM_TIME_GetCycles();
+            return;
+        }
+
+        memcpy(s_hilFrame, &buffered[offset], expectedLength);
+        s_hilFrameLength = expectedLength;
+        s_hilExpectedLength = expectedLength;
+        s_hilFrameActive = true;
+        if (process_hil_frame())
+        {
+            offset += expectedLength;
+        }
+        else
+        {
+            offset++;
+        }
+        reset_hil_parser();
     }
 }
 
@@ -449,13 +562,7 @@ static void poll_uart(void)
         ((uint32_t)(now - s_hilPartialStartCycles) >
          SYSTEM_TIME_CyclesFromMs(40U)))
     {
-        if (s_hilDecodeFaultCount < UINT16_MAX)
-        {
-            s_hilDecodeFaultCount++;
-        }
-        s_hilFrameActive = false;
-        s_hilFrameLength = 0U;
-        s_hilExpectedLength = 0U;
+        reset_hil_parser();
     }
 
     for (count = 0U; count < RX_BYTES_PER_ITERATION; count++)
@@ -468,12 +575,23 @@ static void poll_uart(void)
         }
         if (result == UART_READ_ERROR)
         {
+            if (s_controller.hilMode)
+            {
+                UART_FlushRx();
+                s_rxLength = 0U;
+                s_rxOverflow = false;
+                s_rxDiscarding = false;
+                reset_hil_parser();
+                FLIGHT_CONTROLLER_HandleInvalid(&s_controller);
+                update_status_led();
+                continue;
+            }
             s_rxLength = 0U;
             s_hilFrameLength = 0U;
             s_hilExpectedLength = 0U;
             s_hilFrameActive = false;
             s_rxOverflow = false;
-            s_rxDiscarding = s_controller.hilMode ? false : true;
+            s_rxDiscarding = true;
             FLIGHT_CONTROLLER_HandleInvalid(&s_controller);
             update_status_led();
             {
@@ -523,6 +641,19 @@ static void poll_uart(void)
             continue;
         }
 
+        if (s_controller.hilMode && !s_hilFrameActive)
+        {
+            if (byte == 0xA5U)
+            {
+                s_hilFrameActive = true;
+                s_hilFrameLength = 1U;
+                s_hilExpectedLength = 0U;
+                s_hilPartialStartCycles = SYSTEM_TIME_GetCycles();
+                s_hilFrame[0] = byte;
+            }
+            continue;
+        }
+
         if (s_hilFrameActive)
         {
             if ((s_hilFrameLength == 1U) && (byte != 0x5AU))
@@ -548,8 +679,7 @@ static void poll_uart(void)
             {
                 if (s_hilFrame[10] > HIL_PAYLOAD_MAX)
                 {
-                    s_hilFrameActive = false;
-                    s_hilFrameLength = 0U;
+                    rescan_hil_frame();
                     continue;
                 }
                 s_hilExpectedLength = 13U + s_hilFrame[10];
@@ -557,10 +687,14 @@ static void poll_uart(void)
             if ((s_hilExpectedLength != 0U) &&
                 (s_hilFrameLength == s_hilExpectedLength))
             {
-                process_hil_frame();
-                s_hilFrameActive = false;
-                s_hilFrameLength = 0U;
-                s_hilExpectedLength = 0U;
+                if (process_hil_frame())
+                {
+                    reset_hil_parser();
+                }
+                else
+                {
+                    rescan_hil_frame();
+                }
             }
             continue;
         }

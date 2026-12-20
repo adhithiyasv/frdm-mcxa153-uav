@@ -1,6 +1,8 @@
 # Firmware and HIL bring-up
 
-The FRDM-MCXA153 runs `FC_MODE=HIL`. The Python host supplies virtual sensors and plant state, while the MCU performs estimation, control, mixing, arming, and failsafe handling. The HIL image emits numerical motor commands; it does not drive physical ESC PWM.
+The FRDM-MCXA153 firmware receives virtual sensor frames over UART and returns motor commands to the Python host. In `FC_MODE=HIL`, the MCU runs estimation, control, mixing, arming, and failsafe handling; it does not drive physical ESC PWM.
+
+`FC_MODE=HARDWARE` is blocked at CMake configuration. Physical sensor drivers, actuator PWM, and an independently validated arming interlock are not implemented. See the [hardware safety gate](../../../docs/HARDWARE_SAFETY_GATE.md) before considering hardware mode.
 
 ## Code map
 
@@ -18,27 +20,29 @@ The FRDM-MCXA153 runs `FC_MODE=HIL`. The Python host supplies virtual sensors an
 
 ## Control path
 
-Calibration requires ten consecutive stationary samples. The gyro magnitude must remain below 0.15 rad/s and acceleration magnitude must stay between 7.0 and 12.5 m/s²; a moving sample resets the count. The estimator applies accelerometer correction to roll/pitch only inside 0.75-1.25 g and uses a 0.5 s complementary-filter time constant. Yaw comes from gyro integration without an absolute reference.
+Calibration takes ten consecutive stationary samples. Gyro magnitude must stay below 0.15 rad/s and acceleration magnitude between 7.0 and 12.5 m/s². Any moving sample resets the count.
 
-The attitude P loops use `Kp=0.08` and clamp requested rates to +/-3 rad/s. Roll/pitch rate PID uses `(0.35, 0.08, 0.002)`; yaw uses `(0.30, 0.05, 0)`. These are HIL tuning values, not flight-qualified gains.
+The estimator calculates roll and pitch from the accelerometer, then applies gravity correction only when acceleration magnitude is between 0.95 g and 1.05 g. Its complementary-filter time constant is 0.5 s. Gyro body rates are converted to 3-2-1 Euler rates; samples near the pitch singularity are rejected. Yaw is integrated from the gyro and has no absolute reference.
 
-The first pressure sample establishes the altitude reference. Relative altitude uses `-8434.5 * ln(pressure / reference)` metres. Vertical velocity uses a 0.20 s low-pass filter. HIL altitude hold computes `0.110 + 0.045 * altitude_error_m - 0.050 * vertical_velocity_m_s`, clamped to `[0, 0.70]`. The mixer adds or subtracts up to 250 command counts per axis around throttle, clamps each motor to `[0, 1000]`, and zeros all outputs while disarmed.
+The attitude P loops use `Kp=0.06` and clamp requested rates to +/-3 rad/s. Roll/pitch rate PID gains are `(0.12, 0, 0.006)`; yaw gains are `(1.50, 0.05, 0)`. Rate-loop output is clamped to `[-1, 1]`. These are HIL tuning values, not flight-qualified gains.
 
-The MCU runs control after an accepted `VIRTUAL_IMU` packet. The host configures physics at 500 Hz, sensor transmission at 100 Hz, and pilot transmission at 50 Hz. Those values are targets, not measured real-time guarantees.
+The first pressure sample establishes the altitude reference. Relative altitude is `-8434.5 * ln(pressure / reference)` metres. Vertical velocity uses a 0.20 s low-pass filter. HIL altitude hold uses `0.395 + 0.045 * altitude_error_m - 0.050 * vertical_velocity_m_s`, clamped to `[0, 0.70]`. The Quad-X mixer adds or subtracts up to 250 command counts per axis around throttle, clamps each motor to `[0, 1000]`, and zeros all outputs while disarmed.
+
+An accepted `VIRTUAL_IMU` packet triggers the MCU control update. The host targets a 500 Hz physics step, 100 Hz sensor transmission, and 30 Hz pilot transmission. These are scheduling targets, not real-time guarantees.
 
 ## Arming and reset behavior
 
-Binary `HIL_PACKET_COMMAND` ARM enforces all of the following:
+Binary `HIL_PACKET_COMMAND` ARM requires:
 
 - IMU calibration is complete.
-- A sensor packet is valid and no older than 150 ms.
-- A pilot setpoint exists and is no older than 300 ms.
-- Requested throttle is no greater than 5%.
+- A valid sensor packet no older than 150 ms.
+- A pilot setpoint no older than 300 ms.
+- Requested throttle no greater than 5%.
 - The ESTOP latch is clear.
 
-The legacy ASCII `COMMAND,ARM` path remains reachable without the binary-HIL throttle and pilot-freshness checks. It is a compatibility path, not a substitute for the binary safety gate.
+The legacy ASCII `COMMAND,ARM` path is available only before binary HIL mode starts. `SYNC` selects the binary session; ASCII commands are then rejected. This text path is for compatibility and does not replace the binary safety gate.
 
-`HIL_PACKET_SYNC` disarms and sets the reason to `NOT_ARMED`. It clears sensor/pilot/command freshness and sequence history, clears sensor validity and the pressure reference, and zeros motor commands. It preserves calibration and an existing ESTOP latch. The telemetry `FAILSAFE_LATCHED` flag is `0x10`. Binary RESET clears that latch only when calibration and fresh sensor/pilot data are present; RESET does not arm.
+`HIL_PACKET_SYNC` disarms and clears sensor, pilot, and command freshness and sequence history; sensor validity; the pressure reference; and motor commands. It preserves calibration and an existing ESTOP latch. While the latch is set, the failsafe reason remains `EMERGENCY_STOP`; otherwise it becomes `NOT_ARMED`. The telemetry `FAILSAFE_LATCHED` flag is `0x10`. Binary RESET clears the latch only when calibration and fresh sensor and pilot data are present. RESET does not arm.
 
 | Gate or timeout | Owner | Behavior |
 |---|---|---|
@@ -50,21 +54,23 @@ The legacy ASCII `COMMAND,ARM` path remains reachable without the binary-HIL thr
 
 ## Scheduling and output ownership
 
-`peripherals.c` contains SysTick initialization scaffolding, but HIL control does not use it. An accepted virtual-IMU packet triggers the controller, so the packet arrival rate drives control in this mode.
+HIL control is event-driven by accepted virtual-IMU packets; it does not use a periodic control scheduler. The control period therefore follows packet arrival timing.
 
-`led_pwm_sim.c` uses `FLEXPWM0` modules `0` and `1` to visualize motor commands. Module `1` uses submodule 1, which overlaps the proposed shield ESC pins. The RGB visualization and proposed ESC PWM cannot share those resources without a deliberate pin/channel ownership change.
+`led_pwm_sim.c` uses `FLEXPWM0` modules `0` and `1` to visualize motor commands. Module `1` uses submodule 1, which overlaps the proposed shield ESC pins. The RGB visualization and proposed ESC PWM cannot share those resources without changing pin or channel ownership.
 
-The RGB LED is a status/motor visualization, not an ESC output. It provides no independent actuator inhibit.
+The RGB LED displays status and motor commands; it is not an ESC output and does not provide an independent actuator inhibit.
 
 ## Current build and live evidence
 
-The current HIL ELF was built with Arm GNU GCC 14.2.1 and zero warnings. `m_text` is **67,456/130,560 B** (51.67% Flash), `m_data` is **7,832/24,576 B** (31.87% RAM), and the linker stack is **`0x1000`**. ELF SHA-256: `76F59CAD7A56617457567456D9BFBDAFC28A8CCD05751D5A4AC380FF7D41F513`.
+The historical `v0.1.0` HIL ELF was built with Arm GNU GCC 14.2.1 and zero warnings. `m_text` is **67,456/130,560 B** (51.67% Flash), `m_data` is **7,832/24,576 B** (31.87% RAM), and the linker stack is **`0x1000`**. ELF SHA-256: `76F59CAD7A56617457567456D9BFBDAFC28A8CCD05751D5A4AC380FF7D41F513`.
 
-The MCXA153 supports up to 96 MHz. This image intentionally boots on `BOARD_BootClockFRO12M()` at the on-chip 12 MHz oscillator; the canonical capture estimates **12.061 MHz**. The MCU clock tree is unchanged.
+The MCXA153 supports up to 96 MHz. This image boots on `BOARD_BootClockFRO12M()` at the on-chip 12 MHz oscillator; the canonical capture estimates **12.061 MHz**. The MCU clock tree is unchanged.
 
-The Python suite passes **91/91**. The canonical [COM5 acceptance summary](hil_acceptance_com5_live_summary.json) passes **13/13** stages over **490** samples and retains the [correlated CSV](hil_acceptance_com5_live.csv).
+The historical Python suite passed **91/91**. The canonical [COM5 acceptance summary](hil_acceptance_com5_live_summary.json) passed **13/13** stages over **490** samples and retains the [correlated CSV](hil_acceptance_com5_live.csv). These are prior-run artifacts, not results from the current worktree.
 
-`update_hil_motors()` consumes **889.016 us mean / 996.0 us max**. The UART-paced period is **15.114 ms mean / 24.486 ms max**, with **337/478** periods above 15 ms. Clock-sync uncertainty is **+/-3.824 ms**. The deadline counter is diagnostic; it does not claim hard real-time flight behavior.
+The current worktree was rebuilt with Arm GNU GCC 14.2.1. Its Python suite passed **108 tests**; the delayed-loop results are offline simulation, not COM5 acceptance. Current firmware SHA-256: `52961D8FD39BA0DFEFC147E719AA0F5FFA762C52F9FBEDF8BD73B210ACA32264`. See [FLIGHT_DYNAMICS_VALIDATION.md](FLIGHT_DYNAMICS_VALIDATION.md) for the modeled stability results and their limitations. No COM5 acceptance was run for this build.
+
+A previous timing capture measured `update_hil_motors()` at **889.016 us mean / 996.0 us max**. Its UART-paced period was **15.114 ms mean / 24.486 ms max**, with **337/478** periods above 15 ms. Clock-sync uncertainty was **+/-3.824 ms**. These measurements are from that capture; the deadline counter is diagnostic and does not establish hard real-time flight behavior.
 
 ## 13-stage acceptance predicates
 
@@ -79,7 +85,7 @@ The Python suite passes **91/91**. The canonical [COM5 acceptance summary](hil_a
 | `sync_motor_zero` | Armed control first produces nonzero commands; SYNC disarms and zeros them |
 | `rearm_prime_after_sync` | Post-SYNC priming remains disarmed with zero commands |
 | `hover_stability` | Armed throughout; altitude error <=0.15 m, vertical speed <=0.25 m/s, tilt <=5 deg |
-| `roll_pitch_response` | Differential motor commands appear and all response phases remain armed |
+| `roll_pitch_response` | Positive roll and negative pitch appear in their respective phases, with axis-specific differential motor commands and no disturbance mixed into either step |
 | `disturbance_rejection` | Injected torque produces >0.05 deg roll and recovery converges below the disturbance peak |
 | `pilot_timeout_failsafe` | Armed entry transitions to `SENSOR_STALE`, disarmed, zero motors |
 | `final_disarm` | Final DISARM produces disarmed, zero-motor telemetry |
@@ -91,7 +97,7 @@ The Python suite passes **91/91**. The canonical [COM5 acceptance summary](hil_a
 | `run_hil_acceptance.py` | `COM5` / `115200` | Log `frdm_mcxa153_uav_hil_acceptance.csv`; summary `frdm_mcxa153_uav_hil_acceptance_summary.json` | Missing port writes `NOT_RUN`; existing output paths raise before overwrite |
 | `hil_bridge.py` | `COM5` / `115200` | HTTP `127.0.0.1:8766`, WebSocket `127.0.0.1:8765`, MCU timeout 500 ms | `--mock-mcu` avoids a serial port; live runs require one client at a time |
 
-The acceptance runner prints the summary path and correlated CSV path at completion. It exits nonzero for incomplete, failed, or blocked runs. The bridge logs startup, link, and stale-telemetry state to the console.
+The acceptance runner prints the summary and correlated CSV paths when it exits. It returns nonzero for incomplete, failed, or blocked runs. The bridge logs startup, link, and stale-telemetry state to the console.
 
 ## Troubleshooting
 
@@ -106,14 +112,19 @@ The acceptance runner prints the summary path and correlated CSV path at complet
 
 ## Build and run
 
-Install the MCUXpresso SDK, Arm GNU toolchain, and Python requirements, then run:
+Run these commands from `firmware/flight_controller/bringup` after installing the MCUXpresso SDK, Arm GNU toolchain, and Python requirements.
+
+CMake 3.27 or newer is required for the included configure presets; manual configuration retains the 3.22 minimum.
 
 ```powershell
 cmake --fresh --preset debug -DFC_MODE=HIL
 cmake --build debug --target frdm_mcxa153_uav
 python -m unittest discover -s tests -q
+python tests/native/run_native_c_tests.py  # Linux host compiler with ASan/UBSan
 python hil_bridge.py --port COM5 --baud 115200
 python run_hil_acceptance.py --port COM5 --baud 115200
 ```
 
-The bridge and acceptance runner cannot share the same serial port. See [protocol.md](protocol.md) for the wire format and the [root README](../../../README.md) for project-level context.
+The native test runner compiles the firmware self-tests and HIL HAL with a host C compiler and address/undefined-behavior sanitizers. CI runs it on Ubuntu.
+
+The bridge and acceptance runner cannot share a serial port. See [protocol.md](protocol.md) for the wire format and the [root README](../../../README.md) for project-level context.

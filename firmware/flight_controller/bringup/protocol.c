@@ -31,7 +31,7 @@ static bool parse_u32(const char *text, uint32_t *value)
     char *end;
     unsigned long parsed;
 
-    if ((text == NULL) || (*text == '\0') || (*text == '-') || (*text == '+'))
+    if ((text == NULL) || (*text < '0') || (*text > '9'))
     {
         return false;
     }
@@ -52,7 +52,11 @@ static bool parse_float(const char *text, float minimum, float maximum, float *v
     char *end;
     float parsed;
 
-    if ((text == NULL) || (*text == '\0'))
+    if ((text == NULL) || (*text == '\0') ||
+        (*text == ' ') || (*text == '\t') ||
+        ((text[0] == '0') && ((text[1] == 'x') || (text[1] == 'X'))) ||
+        (((text[0] == '+') || (text[0] == '-')) &&
+         (text[1] == '0') && ((text[2] == 'x') || (text[2] == 'X'))))
     {
         return false;
     }

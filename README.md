@@ -10,11 +10,11 @@ I've also designed a Rev A shield that routes out the sensors, receiver, battery
 
 ## Where things stand
 
-**What works:** the firmware builds in `FC_MODE=HIL` and runs on the FRDM-MCXA153. Calibration, attitude and rate control, altitude hold, Quad-X mixing, arming checks and failsafes all pass against the virtual aircraft. The host side has 91 Python tests, all passing. The acceptance run on COM5 passes 13/13 stages over 490 telemetry samples.
+**Historical validation:** the checked-in `v0.1.0` evidence records HIL firmware on the FRDM-MCXA153, 91 passing Python tests, and a COM5 acceptance run of 13/13 stages over 490 telemetry samples. These results predate the current worktree changes and are retained as historical evidence; they do not validate the current source.
 
 **What doesn't exist yet:** drivers for the real IMU, barometer and ESCs. The shield has no assembled-board testing, no electrical tests, and no independent actuator inhibit. HIL motor outputs are just numbers; nothing drives ESC PWM.
 
-**Build details:** Arm GNU GCC 14.2.1, zero warnings. Flash use is 67,456 of 130,560 B (`m_text`), RAM is 7,832 of 24,576 B (`m_data`), stack is `0x1000`. ELF SHA-256: `76F59CAD7A56617457567456D9BFBDAFC28A8CCD05751D5A4AC380FF7D41F513`.
+**Historical build details (`v0.1.0`):** Arm GNU GCC 14.2.1, zero warnings. Flash use is 67,456 of 130,560 B (`m_text`), RAM is 7,832 of 24,576 B (`m_data`), stack is `0x1000`. ELF SHA-256: `76F59CAD7A56617457567456D9BFBDAFC28A8CCD05751D5A4AC380FF7D41F513`.
 
 **Shield:** two-layer KiCad design with 0 ERC errors and 0 DRC errors (warnings remain).
 
@@ -24,7 +24,7 @@ The MCXA153 can run at up to 96 MHz, but this build boots from the on-chip 12 MH
 
 ### Timing
 
-From the canonical capture:
+From the canonical historical capture:
 
 - `update_hil_motors()` takes 889 µs on average and 996 µs at worst.
 - The control period is 15.114 ms on average and 24.486 ms at worst. 337 of 478 periods came in over 15 ms.
@@ -96,6 +96,8 @@ python -m unittest discover -s tests -q
 ```
 
 HIL firmware, using the MCUXpresso SDK and Arm GNU toolchain (or run `scripts\build_firmware.ps1 -Clean` from the repo root):
+
+CMake 3.27 or newer is required for the included configure-preset schema. The `CMakeLists.txt` manual-configure minimum remains 3.22.
 
 ```powershell
 $env:MCUX_SDK_ROOT = '<path-to-MCUXpresso-SDK>'

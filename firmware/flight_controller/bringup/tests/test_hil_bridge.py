@@ -1,4 +1,6 @@
+import contextlib
 import csv
+import io
 import queue
 import sys
 import tempfile
@@ -13,18 +15,24 @@ from hil_bridge import (
     HILTimingMonitor,
     MockMcuSerial,
     ReconnectingSerial,
+    _ShutdownDisarmContext,
     WebControllerFailsafe,
     _mcu_stale_reason,
+    _parse_cli_throttle,
+    _sensor_tx_allowed,
     _unexpected_mcu_disarm,
     _web_arm_gate_reason,
+    _web_estop_reset_gate_reason,
     _log_writer_loop,
     _queue_serial_write,
     run_hil,
     _serial_read_loop,
     _serial_write_loop,
+    main,
 )
 from hil_protocol import (
     CMD_ARM,
+    CMD_DISARM,
     FrameDecoder,
     MotorTelemetry,
     PilotSetpoint,
@@ -66,6 +74,12 @@ class _FakeSerial:
 
 
 class HilBridgeTests(unittest.TestCase):
+    def test_sensor_inflight_gate_bounds_frames_and_recovers_after_timeout(self):
+        self.assertTrue(_sensor_tx_allowed(None, None, 1.0))
+        self.assertFalse(_sensor_tx_allowed((7, 700), 1.0, 1.039))
+        self.assertTrue(_sensor_tx_allowed((7, 700), 1.0, 1.040))
+        self.assertFalse(_sensor_tx_allowed((7, 700), None, 1.040))
+
     def test_timing_monitor_reports_measured_rates_and_degradation(self):
         timing = HILTimingMonitor()
         timing.record_physics_step(0.0, 0.0005, 0.001)
@@ -145,6 +159,12 @@ class HilBridgeTests(unittest.TestCase):
         state.clear()
         self.assertIsNone(state.current(10.1))
 
+    def test_cli_throttle_rejects_nonfinite_and_out_of_range_values(self):
+        self.assertEqual(_parse_cli_throttle("/throttle 0.25"), 0.25)
+        for command in ("/throttle nan", "/throttle 2.0", "/throttle -0.1"):
+            with self.subTest(command=command), self.assertRaises(ValueError):
+                _parse_cli_throttle(command)
+
     def test_arm_gate_reports_owner_uart_calibration_and_throttle_blockers(self):
         telemetry = MotorTelemetry(
             commands=(0, 0, 0, 0), armed=False, calibrated=False,
@@ -175,6 +195,16 @@ class HilBridgeTests(unittest.TestCase):
         self.assertEqual(_web_arm_gate_reason(
             pilot_owner=True, estop_latched=True, arm_blocked=False,
             throttle=0.0, telemetry=telemetry, telemetry_age_s=0.01,
+        ), "ESTOP_LATCHED")
+        latched = MotorTelemetry(
+            commands=(0, 0, 0, 0), armed=False, calibrated=True,
+            attitude_deg=(0.0, 0.0, 0.0), angular_rate_rad_s=(0.0, 0.0, 0.0),
+            failsafe_latched=True,
+        )
+        self.assertEqual(_web_arm_gate_reason(
+            pilot_owner=True, estop_latched=False, arm_blocked=False,
+            throttle=0.0, telemetry=latched, telemetry_age_s=0.01,
+            sensor_age_s=0.01, pilot_age_s=0.01,
         ), "ESTOP_LATCHED")
         calibrated = MotorTelemetry(
             commands=(0, 0, 0, 0), armed=False, calibrated=True,
@@ -225,6 +255,79 @@ class HilBridgeTests(unittest.TestCase):
             throttle=0.0, telemetry=calibrated, telemetry_age_s=0.01,
             sensor_age_s=0.2, pilot_age_s=0.01,
         ), "VIRTUAL_IMU_STALE")
+
+    def test_estop_reset_gate_requires_zero_throttle_disarmed_mcu_and_fresh_sensors(self):
+        telemetry = MotorTelemetry(
+            commands=(0, 0, 0, 0), armed=False, calibrated=True,
+            attitude_deg=(0.0, 0.0, 0.0), angular_rate_rad_s=(0.0, 0.0, 0.0),
+            sensor_valid=True, failsafe_latched=True,
+        )
+        command = {"throttle": 0.0, "arm": False, "estop": False}
+        arguments = {
+            "pilot_owner": True,
+            "command": command,
+            "telemetry": telemetry,
+            "telemetry_age_s": 0.01,
+            "sensor_age_s": 0.01,
+        }
+        self.assertIsNone(_web_estop_reset_gate_reason(**arguments))
+        self.assertEqual(_web_estop_reset_gate_reason(
+            **{**arguments, "command": {**command, "throttle": 0.01}},
+        ), "THROTTLE_ABOVE_0_PERCENT")
+        self.assertEqual(_web_estop_reset_gate_reason(
+            **{**arguments, "command": {**command, "arm": True}},
+        ), "PILOT_NOT_DISARMED")
+        self.assertEqual(_web_estop_reset_gate_reason(
+            **{**arguments, "telemetry": MotorTelemetry(
+                commands=(0, 0, 0, 0), armed=True, calibrated=True,
+                attitude_deg=(0.0, 0.0, 0.0),
+                angular_rate_rad_s=(0.0, 0.0, 0.0),
+                sensor_valid=True, failsafe_latched=True,
+            )},
+        ), "MCU_ARMED")
+        self.assertEqual(_web_estop_reset_gate_reason(
+            **{**arguments, "sensor_age_s": 0.2},
+        ), "VIRTUAL_IMU_STALE")
+
+    def test_keyboard_interrupt_shutdown_transmits_disarm_and_main_exits_cleanly(self):
+        class FakePortContext:
+            def __init__(self):
+                self.port = _FakeSerial()
+                self.closed = False
+
+            def __enter__(self):
+                return self.port
+
+            def __exit__(self, _exc_type, _exc, _traceback):
+                self.closed = True
+                return False
+
+        port_context = FakePortContext()
+        stop = threading.Event()
+        with self.assertRaises(KeyboardInterrupt):
+            with _ShutdownDisarmContext(
+                port_context,
+                stop,
+                lambda: None,
+                lambda: True,
+                lambda: encode_command(5, 10, CMD_DISARM),
+            ):
+                raise KeyboardInterrupt
+        self.assertTrue(stop.is_set())
+        self.assertTrue(port_context.closed)
+        self.assertEqual(len(port_context.port.writes), 1)
+        self.assertEqual(decode(port_context.port.writes[0]).payload[0], CMD_DISARM)
+
+        stderr = io.StringIO()
+        with (
+            mock.patch.object(sys, "argv", ["hil_bridge"]),
+            mock.patch("hil_bridge.run_hil", side_effect=KeyboardInterrupt),
+            mock.patch("hil_bridge.LOGGER.info") as log_info,
+            contextlib.redirect_stderr(stderr),
+        ):
+            main()
+        self.assertEqual(stderr.getvalue(), "")
+        log_info.assert_called_once()
 
     def test_mcu_stale_reason_distinguishes_uart_failure_modes(self):
         self.assertEqual(_mcu_stale_reason({
@@ -441,6 +544,9 @@ class HilBridgeTests(unittest.TestCase):
 
             def get_pilot_message(self):
                 now = time.monotonic()
+                if not getattr(self, "connect_sent", False):
+                    self.connect_sent = True
+                    return {"event": "connect"}
                 if now - self.last_command_at < 0.015:
                     return None
                 self.last_command_at = now
@@ -546,6 +652,24 @@ class HilBridgeTests(unittest.TestCase):
             self.assertTrue(all(row[sequence_index] for row in pilot_rows))
             self.assertTrue(all(row[timestamp_index] for row in pilot_rows))
 
+            sensor_sequence_index = header.index("sensor_frame_sequence")
+            mcu_sequence_index = header.index("mcu_frame_sequence")
+            pending_sensor = None
+            max_pending_sensors = 0
+            for row in rows[1:]:
+                if row[1] == "VIRTUAL_IMU_TX" and row[sensor_sequence_index]:
+                    self.assertIsNone(
+                        pending_sensor,
+                        "run_hil queued a second VIRTUAL_IMU frame before the first MCU echo",
+                    )
+                    pending_sensor = int(row[sensor_sequence_index])
+                    max_pending_sensors = max(max_pending_sensors, 1)
+                if row[1] == "MCU_MOTOR_TELEMETRY" and row[mcu_sequence_index]:
+                    acknowledged = int(row[mcu_sequence_index])
+                    if pending_sensor == acknowledged:
+                        pending_sensor = None
+            self.assertLessEqual(max_pending_sensors, 1)
+
     def test_mock_mcu_quad_x_differential_signs(self):
         mcu = MockMcuSerial()
         mcu._calibrated = True
@@ -584,7 +708,7 @@ class HilBridgeTests(unittest.TestCase):
 
         idle = PilotSetpoint(0.0, 0.0, 0.0, 0.0)
         mcu.write(encode_pilot(0, 110, idle))
-        decode_motor(decode(mcu.read(512)))
+        self.assertTrue(mcu._responses.empty())
         mcu.write(encode_command(1, 120, CMD_ARM))
         telemetry = decode_motor(decode(mcu.read(512)))
         self.assertTrue(telemetry.armed)
@@ -593,6 +717,12 @@ class HilBridgeTests(unittest.TestCase):
         mcu.write(encode_pilot(1, 130, PilotSetpoint(
             roll_deg=20.0, pitch_deg=15.0, yaw_rate_rad_s=1.0, throttle=0.35,
         )))
+        mcu.write(encode_virtual_imu(
+            10, 140,
+            VirtualImuMeasurement(
+                (0.0, 0.0, -9.80665), (0.0, 0.0, 0.0), 101325.0,
+            ),
+        ))
         telemetry = decode_motor(decode(mcu.read(512)))
         self.assertTrue(any(value > 0 for value in telemetry.commands))
         self.assertGreater(len(set(telemetry.commands)), 1)
@@ -609,10 +739,42 @@ class HilBridgeTests(unittest.TestCase):
         )
         reader.start()
         try:
-            received = incoming.get(timeout=1)
+            received_at, received = incoming.get(timeout=1)
             self.assertEqual((received.packet_type, received.sequence), (1, 7))
+            self.assertGreater(received_at, 0)
             self.assertTrue(port.read_sizes)
             self.assertEqual(set(port.read_sizes), {1})
+            self.assertIsNone(errors["error"])
+        finally:
+            stop.set()
+            reader.join(timeout=1)
+        self.assertFalse(reader.is_alive())
+
+    def test_uart_ascii_error_is_recorded_once_across_split_reads(self):
+        port = _FakeSerial((b"ERROR,uart,OVER", b"RUN\r\nlater line\n"))
+        incoming = queue.Queue(maxsize=4)
+        stop = threading.Event()
+        errors = {"error": None}
+        diagnostics = {"invalid_frames": 0}
+        link_state = {
+            "connected": True,
+            "last_frame_error": None,
+            "last_frame_error_at": None,
+        }
+        reader = threading.Thread(
+            target=_serial_read_loop,
+            args=(port, incoming, stop, errors, diagnostics),
+            kwargs={"link_state": link_state},
+        )
+        reader.start()
+        try:
+            deadline = time.monotonic() + 1
+            while link_state["last_frame_error"] is None and time.monotonic() < deadline:
+                time.sleep(0.001)
+            self.assertEqual(link_state["last_frame_error"], "MCU_UART_OVERRUN")
+            recorded_at = link_state["last_frame_error_at"]
+            time.sleep(0.02)
+            self.assertEqual(link_state["last_frame_error_at"], recorded_at)
             self.assertIsNone(errors["error"])
         finally:
             stop.set()
@@ -638,8 +800,15 @@ class HilBridgeTests(unittest.TestCase):
             self.assertIsNone(errors["error"])
             full_queue = queue.Queue(maxsize=1)
             full_queue.put_nowait(b"queued")
-            with self.assertRaises(RuntimeError):
-                _queue_serial_write(full_queue, b"overflow")
+            diagnostics = {"dropped_frames": 0}
+            self.assertFalse(_queue_serial_write(
+                full_queue, b"overflow", diagnostics=diagnostics,
+            ))
+            self.assertEqual(diagnostics["dropped_frames"], 1)
+            self.assertTrue(_queue_serial_write(
+                full_queue, b"safety", priority=True,
+            ))
+            self.assertEqual(full_queue.get_nowait(), b"safety")
         finally:
             stop.set()
             writer.join(timeout=1)
@@ -668,7 +837,7 @@ class HilBridgeTests(unittest.TestCase):
             while not sent_at and time.monotonic() < deadline:
                 time.sleep(0.005)
             self.assertEqual(len(port.writes), 1)
-            self.assertIn(42, sent_at)
+            self.assertIn((3, 42), sent_at)
             self.assertIsNone(errors["error"])
         finally:
             stop.set()

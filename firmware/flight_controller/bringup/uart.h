@@ -21,6 +21,7 @@ typedef struct
 } uart_diagnostics_t;
 
 bool UART_Init(void);
+void UART_FlushRx(void);
 uart_read_result_t UART_ReadByte(uint8_t *byte);
 bool UART_GetDiagnostics(uart_diagnostics_t *diagnostics);
 bool UART_Write(const uint8_t *data, uint32_t length);

@@ -12,9 +12,17 @@ static float clamp(float value, float minimum, float maximum)
 
 static float wrap_degrees(float value)
 {
-    while (value > 180.0f) value -= 360.0f;
-    while (value < -180.0f) value += 360.0f;
-    return value;
+    float wrapped;
+    if (!isfinite(value))
+    {
+        return 0.0f;
+    }
+    wrapped = fmodf(value + 180.0f, 360.0f);
+    if (wrapped < 0.0f)
+    {
+        wrapped += 360.0f;
+    }
+    return wrapped - 180.0f;
 }
 
 static float remove_deadband(float value, float deadband)

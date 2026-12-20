@@ -23,6 +23,12 @@ bool MOTOR_MixQuadX(const mixer_input_t *input, bool armed, motor_outputs_t *out
     float m2;
     float m3;
     float m4;
+    float maximum;
+    float minimum;
+    float differentialSpan;
+    float collective;
+    float differentialScale;
+    float shift;
 
     if (outputs == NULL)
     {
@@ -65,6 +71,27 @@ bool MOTOR_MixQuadX(const mixer_input_t *input, bool armed, motor_outputs_t *out
          (AXIS_AUTHORITY * input->roll) -
          (AXIS_AUTHORITY * input->pitch) -
          (AXIS_AUTHORITY * input->yaw);
+
+    maximum = fmaxf(fmaxf(m1, m2), fmaxf(m3, m4));
+    minimum = fminf(fminf(m1, m2), fminf(m3, m4));
+    differentialSpan = maximum - minimum;
+    if (differentialSpan > MOTOR_MAX)
+    {
+        collective = input->throttle * MOTOR_MAX;
+        differentialScale = MOTOR_MAX / differentialSpan;
+        m1 = collective + (m1 - collective) * differentialScale;
+        m2 = collective + (m2 - collective) * differentialScale;
+        m3 = collective + (m3 - collective) * differentialScale;
+        m4 = collective + (m4 - collective) * differentialScale;
+        maximum = fmaxf(fmaxf(m1, m2), fmaxf(m3, m4));
+        minimum = fminf(fminf(m1, m2), fminf(m3, m4));
+    }
+    shift = (maximum > MOTOR_MAX) ? maximum - MOTOR_MAX :
+            (minimum < 0.0f) ? minimum : 0.0f;
+    m1 -= shift;
+    m2 -= shift;
+    m3 -= shift;
+    m4 -= shift;
 
     outputs->m1 = quantize(m1);
     outputs->m2 = quantize(m2);

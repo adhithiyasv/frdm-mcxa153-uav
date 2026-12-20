@@ -47,6 +47,7 @@ typedef struct
     uint16_t lastHilSensorSequence;
     uint16_t lastHilPilotSequence;
     float throttle;
+    float hilYawRateRadS;
     float lastHilGx;
     float lastHilGy;
     float lastHilGz;
@@ -60,6 +61,7 @@ typedef struct
     bool haveHilCommandSequence;
     bool haveHilControlStart;
     bool haveTimestamp;
+    bool pilotValid;
     bool hilMode;
     bool dataValid;
     bool barometerReferenceValid;

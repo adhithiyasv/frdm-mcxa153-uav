@@ -11,7 +11,7 @@
 #define HIL_SENSOR_TIMEOUT_MS 150U
 #define HIL_PILOT_TIMEOUT_MS 300U
 #define HIL_BAROMETER_SCALE_HEIGHT_M 8434.5f
-#define HIL_HOVER_THROTTLE 0.110f
+#define HIL_HOVER_THROTTLE 0.395f
 #define HIL_ALTITUDE_PROPORTIONAL_GAIN 0.045f
 #define HIL_ALTITUDE_DERIVATIVE_GAIN 0.050f
 #define HIL_ALTITUDE_THROTTLE_MAX 0.70f
@@ -62,9 +62,19 @@ static bool sensor_is_fresh(const flight_controller_t *controller, uint32_t nowC
            ((uint32_t)(nowCycles - controller->lastReceiveCycles) <= timeoutCycles);
 }
 
+static bool pilot_is_fresh(const flight_controller_t *controller,
+                           uint32_t nowCycles, uint32_t cyclesPerMs)
+{
+    return controller->pilotValid && controller->haveHilPilotSequence &&
+           (cyclesPerMs != 0U) &&
+           ((uint32_t)(nowCycles - controller->lastHilPilotCycles) <=
+            cyclesPerMs * HIL_PILOT_TIMEOUT_MS);
+}
+
 static void reset_control_setpoint(flight_controller_t *controller)
 {
     controller->throttle = 0.0f;
+    controller->hilYawRateRadS = 0.0f;
     controller->altitudeHoldEnabled = false;
     controller->altitudeTargetM = 0.0f;
     memset(&controller->setpoint, 0, sizeof(controller->setpoint));
@@ -165,6 +175,40 @@ static void update_hil_motors(flight_controller_t *controller, float dtSeconds,
     controller->haveHilControlStart = true;
 
     IMU_GetAttitude(&controller->imu, &controller->attitude);
+    if (!FAILSAFE_IsArmed(&controller->failsafe))
+    {
+        PID_Reset(&controller->attitudePid[0]);
+        PID_Reset(&controller->attitudePid[1]);
+        PID_Reset(&controller->ratePid[0]);
+        PID_Reset(&controller->ratePid[1]);
+        PID_Reset(&controller->ratePid[2]);
+        (void)MOTOR_MixQuadX(NULL, false, &controller->motors);
+        (void)ACTUATOR_HAL_Apply(&controller->motors, false,
+                                 controller->failsafe.latched, &effective);
+        controller->motors = effective;
+        controller->hilControlDurationUs = cycles_to_us(
+            SYSTEM_TIME_GetCycles() - controlStartCycles, cyclesPerMs);
+        return;
+    }
+
+    if (!controller->altitudeHoldEnabled &&
+        (controller->throttle <= 0.01f))
+    {
+        PID_Reset(&controller->attitudePid[0]);
+        PID_Reset(&controller->attitudePid[1]);
+        PID_Reset(&controller->ratePid[0]);
+        PID_Reset(&controller->ratePid[1]);
+        PID_Reset(&controller->ratePid[2]);
+        (void)MOTOR_MixQuadX(NULL, false, &controller->motors);
+        (void)ACTUATOR_HAL_Apply(&controller->motors,
+                                 FAILSAFE_IsArmed(&controller->failsafe),
+                                 controller->failsafe.latched, &effective);
+        controller->motors = effective;
+        controller->hilControlDurationUs = cycles_to_us(
+            SYSTEM_TIME_GetCycles() - controlStartCycles, cyclesPerMs);
+        return;
+    }
+
     desiredRollRate = PID_Update(&controller->attitudePid[0],
                                  controller->setpoint.roll_deg,
                                  controller->attitude.roll_deg, dtSeconds);
@@ -176,8 +220,7 @@ static void update_hil_motors(flight_controller_t *controller, float dtSeconds,
     measuredRates[2] = sensor->gz - controller->imu.gyro_bias_z;
     desiredRates[0] = desiredRollRate;
     desiredRates[1] = desiredPitchRate;
-    desiredRates[2] = controller->setpoint.yaw_deg * (5.0f /
-                                      controller->pilot_mapper.max_angle_deg);
+    desiredRates[2] = controller->hilYawRateRadS;
 
     for (index = 0U; index < 3U; index++)
     {
@@ -236,11 +279,11 @@ void FLIGHT_CONTROLLER_Init(flight_controller_t *controller)
     IMU_ProcessorInit(&controller->imu, 0.5f);
     PILOT_MAPPER_Init(&controller->pilot_mapper);
     FAILSAFE_Init(&controller->failsafe);
-    PID_Init(&controller->attitudePid[0], 0.08f, 0.0f, 0.0f, -3.0f, 3.0f);
-    PID_Init(&controller->attitudePid[1], 0.08f, 0.0f, 0.0f, -3.0f, 3.0f);
-    PID_Init(&controller->ratePid[0], 0.35f, 0.08f, 0.002f, -1.0f, 1.0f);
-    PID_Init(&controller->ratePid[1], 0.35f, 0.08f, 0.002f, -1.0f, 1.0f);
-    PID_Init(&controller->ratePid[2], 0.30f, 0.05f, 0.0f, -1.0f, 1.0f);
+    PID_Init(&controller->attitudePid[0], 0.06f, 0.0f, 0.0f, -3.0f, 3.0f);
+    PID_Init(&controller->attitudePid[1], 0.06f, 0.0f, 0.0f, -3.0f, 3.0f);
+    PID_Init(&controller->ratePid[0], 0.12f, 0.0f, 0.006f, -1.0f, 1.0f);
+    PID_Init(&controller->ratePid[1], 0.12f, 0.0f, 0.006f, -1.0f, 1.0f);
+    PID_Init(&controller->ratePid[2], 1.50f, 0.05f, 0.0f, -1.0f, 1.0f);
     controller->signalStatus = FLIGHT_SIGNAL_WAITING;
     (void)MOTOR_MixQuadX(NULL, false, &controller->motors);
     if (ACTUATOR_HAL_Apply(&controller->motors, false, false, &effective))
@@ -256,6 +299,12 @@ bool FLIGHT_CONTROLLER_HandleMessage(flight_controller_t *controller,
 {
     if ((controller == NULL) || (message == NULL) || (errorCode == NULL))
     {
+        return false;
+    }
+
+    if (controller->hilMode)
+    {
+        *errorCode = "hil_mode_active";
         return false;
     }
 
@@ -358,6 +407,11 @@ bool FLIGHT_CONTROLLER_HandleMessage(flight_controller_t *controller,
                 *errorCode = "arm_rejected";
                 return false;
             }
+            PID_Reset(&controller->attitudePid[0]);
+            PID_Reset(&controller->attitudePid[1]);
+            PID_Reset(&controller->ratePid[0]);
+            PID_Reset(&controller->ratePid[1]);
+            PID_Reset(&controller->ratePid[2]);
             controller->signalStatus = FLIGHT_SIGNAL_OK;
             break;
         case PROTOCOL_COMMAND_DISARM:
@@ -448,11 +502,11 @@ bool FLIGHT_CONTROLLER_HandleHilPacket(flight_controller_t *controller,
             return false;
         }
         disarm(controller, FAILSAFE_NOT_ARMED, false);
-        FAILSAFE_Disarm(&controller->failsafe, FAILSAFE_NOT_ARMED, false);
         controller->hilMode = true;
         controller->dataValid = false;
         controller->haveHilSensorSequence = false;
         controller->haveHilPilotSequence = false;
+        controller->pilotValid = false;
         controller->haveHilCommandSequence = false;
         controller->haveTimestamp = false;
         controller->barometerReferenceValid = false;
@@ -463,6 +517,9 @@ bool FLIGHT_CONTROLLER_HandleHilPacket(flight_controller_t *controller,
         controller->hilFailsafeCount = 0U;
         controller->altitudeEstimateM = 0.0f;
         controller->verticalVelocityEstimateMps = 0.0f;
+        controller->lastHilGx = 0.0f;
+        controller->lastHilGy = 0.0f;
+        controller->lastHilGz = 0.0f;
         controller->signalStatus = FLIGHT_SIGNAL_WAITING;
         *errorCode = NULL;
         return true;
@@ -505,6 +562,7 @@ bool FLIGHT_CONTROLLER_HandleHilPacket(flight_controller_t *controller,
         }
         controller->setpoint.roll_deg = roll;
         controller->setpoint.pitch_deg = pitch;
+        controller->hilYawRateRadS = yawRate;
         controller->setpoint.yaw_deg = yawRate *
             (controller->pilot_mapper.max_angle_deg / 5.0f);
         controller->altitudeHoldEnabled =
@@ -524,6 +582,7 @@ bool FLIGHT_CONTROLLER_HandleHilPacket(flight_controller_t *controller,
         controller->lastHilPilotSequence = packet->sequence;
         controller->haveHilPilotSequence = true;
         controller->lastHilPilotCycles = receiveCycles;
+        controller->pilotValid = true;
         *errorCode = NULL;
         return true;
     }
@@ -547,14 +606,17 @@ bool FLIGHT_CONTROLLER_HandleHilPacket(flight_controller_t *controller,
                 disarm(controller, FAILSAFE_NOT_ARMED, false);
                 break;
             case HIL_COMMAND_ARM:
+                if (controller->failsafe.latched)
+                {
+                    *errorCode = "estop_latched";
+                    return false;
+                }
                 if (!controller->imu.calibrated)
                 {
                     *errorCode = "calibration_required";
                     return false;
                 }
-                if (!controller->haveHilPilotSequence ||
-                    ((uint32_t)(receiveCycles - controller->lastHilPilotCycles) >
-                     cyclesPerMs * HIL_PILOT_TIMEOUT_MS) ||
+                if (!pilot_is_fresh(controller, receiveCycles, cyclesPerMs) ||
                     !sensor_is_fresh(controller, receiveCycles, cyclesPerMs))
                 {
                     *errorCode = "sensor_stale";
@@ -565,17 +627,23 @@ bool FLIGHT_CONTROLLER_HandleHilPacket(flight_controller_t *controller,
                     *errorCode = "throttle_above_5_percent";
                     return false;
                 }
+                if (!FAILSAFE_TryArm(&controller->failsafe, true, true))
+                {
+                    *errorCode = "arm_rejected";
+                    return false;
+                }
+                PID_Reset(&controller->attitudePid[0]);
+                PID_Reset(&controller->attitudePid[1]);
+                PID_Reset(&controller->ratePid[0]);
+                PID_Reset(&controller->ratePid[1]);
+                PID_Reset(&controller->ratePid[2]);
                 if (controller->altitudeHoldEnabled)
                 {
                     controller->altitudeTargetM = controller->altitudeEstimateM;
                     controller->setpoint.throttle = 0.0f;
                     controller->throttle = 0.0f;
                 }
-                if (!FAILSAFE_TryArm(&controller->failsafe, true, true))
-                {
-                    *errorCode = "arm_rejected";
-                    return false;
-                }
+                controller->signalStatus = FLIGHT_SIGNAL_OK;
                 break;
             case HIL_COMMAND_ESTOP:
                 disarm(controller, FAILSAFE_EMERGENCY_STOP, true);
@@ -585,9 +653,7 @@ bool FLIGHT_CONTROLLER_HandleHilPacket(flight_controller_t *controller,
                 if (controller->failsafe.latched &&
                     controller->imu.calibrated &&
                     sensor_is_fresh(controller, receiveCycles, cyclesPerMs) &&
-                    controller->haveHilPilotSequence &&
-                    ((uint32_t)(receiveCycles - controller->lastHilPilotCycles) <=
-                     cyclesPerMs * HIL_PILOT_TIMEOUT_MS))
+                    pilot_is_fresh(controller, receiveCycles, cyclesPerMs))
                 {
                     controller->failsafe.latched = false;
                     controller->failsafe.reason = FAILSAFE_NOT_ARMED;
@@ -613,9 +679,15 @@ bool FLIGHT_CONTROLLER_HandleHilPacket(flight_controller_t *controller,
             return true;
     }
 
-    if (!SENSOR_HAL_DecodeVirtualImu(packet, &hilSensor))
+    if (packet->type != HIL_PACKET_VIRTUAL_IMU)
     {
         *errorCode = "hil_type";
+        return false;
+    }
+    if (!SENSOR_HAL_DecodeVirtualImu(packet, &hilSensor))
+    {
+        FLIGHT_CONTROLLER_HandleInvalid(controller);
+        *errorCode = "sensor_range";
         return false;
     }
     if (controller->haveHilSensorSequence &&
@@ -643,13 +715,10 @@ bool FLIGHT_CONTROLLER_HandleHilPacket(flight_controller_t *controller,
         float pressurePa = (float)hilSensor.pressure_pa;
         float dtSeconds = 0.01f;
         imu_update_result_t updateResult;
-        controller->lastHilGx = hilSensor.gx;
-        controller->lastHilGy = hilSensor.gy;
-        controller->lastHilGz = hilSensor.gz;
         if (controller->haveTimestamp)
         {
             uint32_t deltaMs = hilSensor.timestamp_ms - controller->lastTimestampMs;
-            if (deltaMs == 0U)
+            if ((deltaMs == 0U) || (deltaMs >= 0x80000000U))
             {
                 *errorCode = "sensor_timestamp";
                 return false;
@@ -666,7 +735,19 @@ bool FLIGHT_CONTROLLER_HandleHilPacket(flight_controller_t *controller,
             }
             dtSeconds = (float)deltaMs * 0.001f;
         }
+
+        updateResult = IMU_ProcessSample(&controller->imu, &sample, dtSeconds);
         record_hil_sensor_packet(controller, packet, receiveCycles);
+        if (updateResult == IMU_UPDATE_REJECTED)
+        {
+            *errorCode = "sensor_invalid";
+            FLIGHT_CONTROLLER_HandleInvalid(controller);
+            return false;
+        }
+
+        controller->lastHilGx = hilSensor.gx;
+        controller->lastHilGy = hilSensor.gy;
+        controller->lastHilGz = hilSensor.gz;
         if (!controller->barometerReferenceValid)
         {
             controller->barometerReferencePa = pressurePa;
@@ -686,13 +767,6 @@ bool FLIGHT_CONTROLLER_HandleHilPacket(flight_controller_t *controller,
             controller->verticalVelocityEstimateMps += velocityAlpha *
                 (measuredVelocityMps -
                  controller->verticalVelocityEstimateMps);
-        }
-        updateResult = IMU_ProcessSample(&controller->imu, &sample, dtSeconds);
-        if (updateResult == IMU_UPDATE_REJECTED)
-        {
-            *errorCode = "sensor_invalid";
-            FLIGHT_CONTROLLER_HandleInvalid(controller);
-            return false;
         }
         controller->dataValid = true;
         controller->signalStatus = updateResult == IMU_UPDATE_READY ?
@@ -740,14 +814,16 @@ void FLIGHT_CONTROLLER_Tick(flight_controller_t *controller, uint32_t nowCycles,
         disarm(controller, FAILSAFE_SENSOR_STALE, false);
         update_motors(controller);
     }
-    if (controller->hilMode && FAILSAFE_IsArmed(&controller->failsafe) &&
-        (!controller->haveHilPilotSequence ||
-         ((uint32_t)(nowCycles - controller->lastHilPilotCycles) >
-          cyclesPerMs * HIL_PILOT_TIMEOUT_MS)))
+    if (controller->hilMode && controller->pilotValid &&
+        (cyclesPerMs != 0U) && !pilot_is_fresh(controller, nowCycles, cyclesPerMs))
     {
-        controller->signalStatus = FLIGHT_SIGNAL_STALE;
-        disarm(controller, FAILSAFE_SENSOR_STALE, false);
-        update_motors(controller);
+        controller->pilotValid = false;
+        if (FAILSAFE_IsArmed(&controller->failsafe))
+        {
+            controller->signalStatus = FLIGHT_SIGNAL_STALE;
+            disarm(controller, FAILSAFE_SENSOR_STALE, false);
+            update_motors(controller);
+        }
     }
 }
 

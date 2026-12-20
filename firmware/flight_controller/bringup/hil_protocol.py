@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
+import queue
 import struct
-from collections.abc import Iterable
+import threading
 
 SYNC = b"\xA5\x5A"
 VERSION = 1
@@ -255,79 +256,239 @@ def decode_motor(frame: Frame) -> MotorTelemetry:
 
 
 class MockMcuSerial:
-    def __init__(self) -> None:
-        self.armed = False
-        self.calibrated = False
-        self.data_valid = False
-        self.estop_latched = False
-        self.reason = FAILSAFE_NOT_ARMED
-        self.throttle = 0.0
-        self.have_sensor_sequence = False
-        self.have_pilot_sequence = False
+    def __init__(self, timeout: float = 0.01) -> None:
+        self.timeout = timeout
+        self._responses: queue.Queue[bytes] = queue.Queue()
+        self._decoder = FrameDecoder()
+        self._lock = threading.Lock()
+        self._closed = False
+        self._remaining = b""
+        self._armed = False
+        self._calibrated = False
+        self._data_valid = False
+        self._estop_latched = False
+        self._reason = FAILSAFE_NOT_ARMED
+        self._throttle = 0.0
+        self._have_sensor_sequence = False
+        self._have_pilot_sequence = False
+        self._have_command_sequence = False
+        self._last_sensor_sequence = 0
+        self._last_pilot_sequence = 0
+        self._last_command_sequence = 0
+        self._stable_imu_samples = 0
         self.last_sensor_timestamp_ms: int | None = None
         self.last_pilot_timestamp_ms: int | None = None
         self.responses: list[bytes] = []
-        self._rx = bytearray()
         self._receive_cycles = 0
+        self._pilot = (0, 0, 0, 0, 0)
+        self._motors = (0, 0, 0, 0)
+        self._attitude = (0, 0, 0)
+        self._altitude_cm = 0
+        self._vertical_velocity_cm_s = 0
+
+    @property
+    def armed(self) -> bool:
+        return self._armed
+
+    @armed.setter
+    def armed(self, value: bool) -> None:
+        self._armed = bool(value)
+
+    @property
+    def calibrated(self) -> bool:
+        return self._calibrated
+
+    @calibrated.setter
+    def calibrated(self, value: bool) -> None:
+        self._calibrated = bool(value)
+
+    @property
+    def data_valid(self) -> bool:
+        return self._data_valid
+
+    @data_valid.setter
+    def data_valid(self, value: bool) -> None:
+        self._data_valid = bool(value)
+
+    @property
+    def estop_latched(self) -> bool:
+        return self._estop_latched
+
+    @estop_latched.setter
+    def estop_latched(self, value: bool) -> None:
+        self._estop_latched = bool(value)
+
+    @property
+    def reason(self) -> int:
+        return self._reason
+
+    @reason.setter
+    def reason(self, value: int) -> None:
+        self._reason = value
+
+    @property
+    def throttle(self) -> float:
+        return self._throttle
+
+    @property
+    def have_sensor_sequence(self) -> bool:
+        return self._have_sensor_sequence
+
+    @property
+    def have_pilot_sequence(self) -> bool:
+        return self._have_pilot_sequence
+
+    @property
+    def have_command_sequence(self) -> bool:
+        return self._have_command_sequence
+
+    @property
+    def _estop(self) -> bool:
+        return self._estop_latched
+
+    @_estop.setter
+    def _estop(self, value: bool) -> None:
+        self._estop_latched = bool(value)
+
+    @property
+    def _have_pilot(self) -> bool:
+        return self._have_pilot_sequence
+
+    @_have_pilot.setter
+    def _have_pilot(self, value: bool) -> None:
+        self._have_pilot_sequence = bool(value)
 
     @property
     def in_waiting(self) -> int:
-        return len(self._rx)
+        return len(self._remaining)
 
     def read(self, size: int) -> bytes:
-        data = bytes(self._rx[:size])
-        del self._rx[:size]
-        return data
+        if size <= 0:
+            return b""
+        with self._lock:
+            if self._closed:
+                return b""
+            if self._remaining:
+                data, self._remaining = self._remaining[:size], self._remaining[size:]
+                return data
+        try:
+            response = self._responses.get(timeout=self.timeout)
+        except queue.Empty:
+            return b""
+        with self._lock:
+            if self._closed:
+                return b""
+            data, self._remaining = response[:size], response[size:]
+            return data
+
+    def __enter__(self) -> MockMcuSerial:
+        with self._lock:
+            self._closed = False
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+    def close(self) -> None:
+        with self._lock:
+            self._closed = True
+            self._armed = False
+            self._motors = (0, 0, 0, 0)
 
     def write(self, packet: bytes) -> int:
-        request = decode(packet)
-        if request.packet_type == PILOT_SETPOINT:
-            _roll, _pitch, _yaw, throttle, flags = PILOT_FORMAT.unpack(
-                request.payload
+        with self._lock:
+            if self._closed:
+                raise OSError("mock MCU serial port is closed")
+            for request in self._decoder.feed(packet):
+                self._handle_frame(request)
+        return len(packet)
+
+    def _handle_frame(self, request: Frame) -> None:
+        respond = False
+        if request.packet_type == SYNC_PACKET:
+            if request.payload:
+                return
+            self._armed = False
+            self._data_valid = False
+            self._have_sensor_sequence = False
+            self._have_pilot_sequence = False
+            self._have_command_sequence = False
+            self.last_sensor_timestamp_ms = None
+            self.last_pilot_timestamp_ms = None
+            self._pilot = (0, 0, 0, 0, 0)
+            self._throttle = 0.0
+            self._motors = (0, 0, 0, 0)
+            if not self._estop_latched:
+                self._reason = FAILSAFE_NOT_ARMED
+            respond = True
+        elif request.packet_type == PILOT_SETPOINT:
+            if not self._is_newer(
+                request.sequence, self._last_pilot_sequence,
+                self._have_pilot_sequence,
+            ):
+                return
+            values = PILOT_FORMAT.unpack(request.payload)
+            roll, pitch, yaw_rate, throttle_or_altitude, flags = values
+            if (
+                abs(roll) > 6000 or abs(pitch) > 6000
+                or abs(yaw_rate) > 5000
+                or flags & ~PILOT_FLAG_ALTITUDE_HOLD
+                or (
+                    throttle_or_altitude > 2000
+                    if flags & PILOT_FLAG_ALTITUDE_HOLD
+                    else throttle_or_altitude > 1000
+                )
+            ):
+                return
+            self._pilot = values
+            self._throttle = (
+                0.0 if flags & PILOT_FLAG_ALTITUDE_HOLD
+                else throttle_or_altitude / 1000.0
             )
-            self.throttle = 0.0 if flags & PILOT_FLAG_ALTITUDE_HOLD else throttle / 1000.0
-            self.have_pilot_sequence = True
+            self._last_pilot_sequence = request.sequence
+            self._have_pilot_sequence = True
             self.last_pilot_timestamp_ms = request.timestamp_ms
         elif request.packet_type == VIRTUAL_IMU:
-            self.data_valid = True
-            self.have_sensor_sequence = True
-            self.last_sensor_timestamp_ms = request.timestamp_ms
-            self.calibrated = True
-            self._respond(request)
+            self._process_imu(request)
+            respond = True
         elif request.packet_type == COMMAND:
+            if not self._is_newer(
+                request.sequence, self._last_command_sequence,
+                self._have_command_sequence,
+            ):
+                return
             command = request.payload[0]
             if command == CMD_ARM:
                 if (
-                    not self.calibrated
-                    or not self.data_valid
-                    or not self.have_sensor_sequence
-                    or not self.have_pilot_sequence
+                    not self._calibrated
+                    or not self._data_valid
                     or self._age_ms(
                         request.timestamp_ms, self.last_sensor_timestamp_ms
                     ) > 150
                     or self._age_ms(
                         request.timestamp_ms, self.last_pilot_timestamp_ms
                     ) > 300
-                    or self.throttle > 0.05
-                    or self.estop_latched
+                    or self._throttle > 0.05
+                    or self._estop_latched
                 ):
-                    return len(packet)
-                self.armed = True
-                self.reason = FAILSAFE_OK
+                    return
+                self._armed = True
+                self._reason = FAILSAFE_OK
             elif command == CMD_DISARM:
-                self.armed = False
-                self.reason = FAILSAFE_NOT_ARMED
+                self._armed = False
+                self._pilot = (0, 0, 0, 0, 0)
+                self._throttle = 0.0
+                if not self._estop_latched:
+                    self._reason = FAILSAFE_NOT_ARMED
             elif command == CMD_ESTOP:
-                self.armed = False
-                self.estop_latched = True
-                self.reason = FAILSAFE_EMERGENCY_STOP
+                self._armed = False
+                self._estop_latched = True
+                self._reason = FAILSAFE_EMERGENCY_STOP
             elif command == CMD_RESET:
-                if (
-                    self.estop_latched
-                    and self.calibrated
-                    and self.data_valid
-                    and self.have_sensor_sequence
-                    and self.have_pilot_sequence
+                if not (
+                    self._estop_latched
+                    and self._calibrated
+                    and self._data_valid
                     and self._age_ms(
                         request.timestamp_ms, self.last_sensor_timestamp_ms
                     ) <= 150
@@ -335,69 +496,173 @@ class MockMcuSerial:
                         request.timestamp_ms, self.last_pilot_timestamp_ms
                     ) <= 300
                 ):
-                    self.estop_latched = False
-                    self.reason = FAILSAFE_NOT_ARMED
-                else:
-                    return len(packet)
-            self._respond(request)
-        elif request.packet_type == SYNC_PACKET:
-            self.armed = False
-            self.throttle = 0.0
-            self.data_valid = False
-            self.have_sensor_sequence = False
-            self.have_pilot_sequence = False
-            self.last_sensor_timestamp_ms = None
-            self.last_pilot_timestamp_ms = None
-            self.reason = FAILSAFE_NOT_ARMED
-            self._respond(request)
+                    return
+                self._estop_latched = False
+                self._reason = FAILSAFE_NOT_ARMED
+            else:
+                return
+            self._last_command_sequence = request.sequence
+            self._have_command_sequence = True
+            self._update_motors()
+            respond = True
         else:
             raise ValueError(f"unsupported mock MCU packet type {request.packet_type}")
-        return len(packet)
+        if respond:
+            self._respond(request)
+
+    @staticmethod
+    def _is_newer(sequence: int, previous: int, have_previous: bool) -> bool:
+        if not have_previous:
+            return True
+        difference = (sequence - previous) & 0xFFFF
+        return 0 < difference < 0x8000
 
     @staticmethod
     def _age_ms(now_ms: int, then_ms: int | None) -> int:
         if then_ms is None:
             return 0xFFFFFFFF
-        return (now_ms - then_ms) & 0xFFFFFFFF
+        difference = (now_ms - then_ms) & 0xFFFFFFFF
+        return difference if difference < 0x80000000 else 0xFFFFFFFF
 
-    def _respond(self, request: Frame) -> None:
-        commands = (100, 100, 100, 100) if self.armed else (0, 0, 0, 0)
+    def _process_imu(self, request: Frame) -> bool:
+        if not self._is_newer(
+            request.sequence, self._last_sensor_sequence,
+            self._have_sensor_sequence,
+        ):
+            return False
+        values = IMU_FORMAT.unpack(request.payload)
+        ax, ay, az = (value * 0.001 for value in values[:3])
+        gx, gy, gz = (value * 0.00001 for value in values[3:6])
+        pressure = values[6]
+        acceleration_magnitude = math.sqrt(ax * ax + ay * ay + az * az)
+        gyro_magnitude = math.sqrt(gx * gx + gy * gy + gz * gz)
+        if (
+            not all(math.isfinite(value) for value in (ax, ay, az, gx, gy, gz))
+            or any(abs(value) > 156.0 for value in (ax, ay, az))
+            or any(abs(value) > 35.0 for value in (gx, gy, gz))
+            or not 10_000 <= pressure <= 120_000
+        ):
+            self._invalidate_sensor(FAILSAFE_INVALID_INPUT)
+            return False
+        previous_timestamp = self.last_sensor_timestamp_ms
+        delta = (
+            None if previous_timestamp is None
+            else self._age_ms(request.timestamp_ms, previous_timestamp)
+        )
+        if delta is not None:
+            if delta == 0 or delta >= 0x80000000:
+                return False
+        self._record_sensor(request)
+        if delta is not None and delta > 1000:
+            self._invalidate_sensor(FAILSAFE_SENSOR_STALE)
+            return False
+        self._data_valid = True
+        if acceleration_magnitude > 40.0:
+            self._invalidate_sensor(FAILSAFE_INVALID_INPUT)
+            return False
+        if not self._calibrated:
+            if gyro_magnitude < 0.15 and 7.0 < acceleration_magnitude < 12.5:
+                self._stable_imu_samples += 1
+                if self._stable_imu_samples >= 10:
+                    self._calibrated = True
+            else:
+                self._stable_imu_samples = 0
+        self._attitude = (
+            round(math.degrees(math.atan2(-ay, -az)) * 100),
+            round(math.degrees(math.atan2(ax, math.hypot(ay, az))) * 100),
+            self._attitude[2] + round(math.degrees(gz) * 100),
+        )
+        self._update_motors()
+        return True
+
+    def _invalidate_sensor(self, reason: int) -> None:
+        self._data_valid = False
+        self._armed = False
+        self._motors = (0, 0, 0, 0)
+        if not self._estop_latched:
+            self._reason = reason
+
+    def _record_sensor(self, request: Frame) -> None:
+        self._last_sensor_sequence = request.sequence
+        self._have_sensor_sequence = True
+        self.last_sensor_timestamp_ms = request.timestamp_ms
+
+    def _update_motors(self) -> None:
+        if not self._armed or not self._calibrated or self._estop_latched:
+            self._motors = (0, 0, 0, 0)
+            return
+        roll, pitch, yaw_rate, throttle_or_altitude, flags = self._pilot
+        if flags & PILOT_FLAG_ALTITUDE_HOLD:
+            self._altitude_cm = throttle_or_altitude
+            collective = 110.0
+        else:
+            self._throttle = throttle_or_altitude / 1000.0
+            collective = float(throttle_or_altitude)
+        roll_mix = roll / 6000.0 * 250.0
+        pitch_mix = pitch / 6000.0 * 250.0
+        yaw_mix = yaw_rate / 5000.0 * 250.0
+        mixed = (
+            collective + roll_mix + pitch_mix + yaw_mix,
+            collective - roll_mix + pitch_mix - yaw_mix,
+            collective - roll_mix - pitch_mix + yaw_mix,
+            collective + roll_mix - pitch_mix - yaw_mix,
+        )
+        maximum = max(mixed)
+        minimum = min(mixed)
+        span = maximum - minimum
+        if span > 1000:
+            scale = 1000.0 / span
+            mixed = tuple(
+                collective + (value - collective) * scale for value in mixed
+            )
+            maximum = max(mixed)
+            minimum = min(mixed)
+        shift = maximum - 1000.0 if maximum > 1000.0 else (
+            minimum if minimum < 0.0 else 0.0
+        )
+        self._motors = tuple(
+            max(0, min(1000, round(value - shift))) for value in mixed
+        )
+
+    def _telemetry_frame(self, triggering_frame: Frame) -> bytes:
         flags = (
-            (FLAG_ARMED if self.armed else 0)
-            | (FLAG_CALIBRATED if self.calibrated else 0)
-            | (FLAG_SENSOR_VALID if self.data_valid else 0)
-            | (FLAG_FAILSAFE_LATCHED if self.estop_latched else 0)
+            (FLAG_ARMED if self._armed else 0)
+            | (FLAG_CALIBRATED if self._calibrated else 0)
+            | (FLAG_ALTITUDE_HOLD if self._pilot[4] else 0)
+            | (FLAG_SENSOR_VALID if self._data_valid else 0)
+            | (FLAG_FAILSAFE_LATCHED if self._estop_latched else 0)
         )
         status = MOTOR_STATUS_FORMAT.pack(
-            *commands,
+            *self._motors,
             flags,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            self.reason,
+            *self._attitude,
+            0, 0, 0,
+            self._altitude_cm,
+            self._vertical_velocity_cm_s,
+            self._reason,
         )
         diagnostics = MOTOR_DIAGNOSTICS_FORMAT.pack(
             self._receive_cycles,
             12_000_000,
-            10_000,
-            500,
+            4_000,
+            0 if not self._calibrated else 500,
             0,
             0,
         )
-        self._receive_cycles += 120_000
+        self._receive_cycles = (
+            self._receive_cycles + 120_000
+        ) & 0xFFFFFFFF
         response = encode(Frame(
             MOTOR_TELEMETRY,
-            request.sequence,
-            request.timestamp_ms,
+            triggering_frame.sequence,
+            triggering_frame.timestamp_ms,
             status + diagnostics,
         ))
         self.responses.append(response)
-        self._rx.extend(response)
+        return response
+
+    def _respond(self, triggering_frame: Frame) -> None:
+        self._responses.put_nowait(self._telemetry_frame(triggering_frame))
 
 
 class FrameDecoder:
@@ -432,15 +697,16 @@ class FrameDecoder:
             if len(self._buffer) < total_length:
                 break
             candidate = bytes(self._buffer[:total_length])
-            del self._buffer[:total_length]
             try:
                 frames.append(decode(candidate))
+                del self._buffer[:total_length]
             except ValueError as error:
                 self.invalid_frames += 1
                 if str(error) == "HIL CRC mismatch":
                     self.crc_errors += 1
                 else:
                     self.malformed_frames += 1
+                del self._buffer[0]
         return frames
 
 

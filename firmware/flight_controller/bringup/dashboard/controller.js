@@ -12,6 +12,7 @@ const heartbeatTimes = new Map();
 let lastRoundTripMs = null;
 let leftTouch = null;
 let rightTouch = null;
+let heartbeatWorkerUrl = null;
 
 const byId = (id) => document.getElementById(id);
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -36,7 +37,7 @@ const ARM_GATE_LABELS = {
   PILOT_SETPOINT_STALE: "BLOCKED: PILOT SETPOINT STALE",
   THROTTLE_ABOVE_5_PERCENT: "BLOCKED: THROTTLE > 5%",
   ARM_REQUIRED_AFTER_FAILSAFE: "BLOCKED: DISARM AND RE-ARM AFTER FAILSAFE",
-  ESTOP_LATCHED: "ESTOP LATCHED — TYPE /reset",
+  ESTOP_LATCHED: "ESTOP LATCHED — RESET AT 0% THROTTLE WHILE DISARMED",
   WAITING_FOR_PILOT_OWNER: "BLOCKED: WAITING FOR PILOT OWNER",
 };
 
@@ -51,6 +52,17 @@ function renderDiagnostics(link = latestState && latestState.link) {
   byId("mcuRxRate").textContent = link && Number.isFinite(link.mcu_rx_hz) ?
     `${link.mcu_rx_hz.toFixed(1)} Hz` : "— Hz";
   byId("armGate").textContent = reason;
+  updateEstopResetButton();
+}
+
+function updateEstopResetButton() {
+  const link = latestState && latestState.link;
+  const mcu = latestState && latestState.mcu;
+  const latched = Boolean(link && link.mcu_failsafe_latched === true);
+  const disarmed = Boolean(link && !link.armed && !(mcu && mcu.armed));
+  byId("resetEstopButton").disabled = !(
+    pilotOwner && latched && disarmed && axes.throttle === 0
+  );
 }
 
 function renderSticks() {
@@ -63,6 +75,7 @@ function renderSticks() {
     `${50 + (0.5 - axes.throttle) * MAX_STICK_RADIUS * 200}%`;
   byId("rightKnob").style.left = `${50 + axes.roll * MAX_STICK_RADIUS * 100}%`;
   byId("rightKnob").style.top = `${50 - axes.pitch * MAX_STICK_RADIUS * 100}%`;
+  updateEstopResetButton();
 }
 
 function bindSticks() {
@@ -94,6 +107,7 @@ function bindSticks() {
     leftTouch = null;
     axes.yaw = 0;
     renderSticks();
+    sendPilotCommand();
   };
   left.addEventListener("pointerup", releaseLeft);
   left.addEventListener("pointercancel", releaseLeft);
@@ -125,6 +139,7 @@ function bindSticks() {
     axes.roll = 0;
     axes.pitch = 0;
     renderSticks();
+    sendPilotCommand();
   };
   right.addEventListener("pointerup", releaseRight);
   right.addEventListener("pointercancel", releaseRight);
@@ -158,7 +173,8 @@ function updateTelemetry(payload) {
   latestState = payload;
   const { link, mcu, simulation } = payload;
   renderDiagnostics(link);
-  const estop = link.failsafe === "ESTOP";
+  const estop = link.failsafe === "ESTOP" ||
+    link.mcu_failsafe_latched === true || link.arm_gate_reason === "ESTOP_LATCHED";
   const armed = Boolean(link.armed);
   const mcuFailure = mcu && mcu.failsafe_reason &&
     !["OK", "NOT_ARMED"].includes(mcu.failsafe_reason);
@@ -227,6 +243,9 @@ function connect() {
           }
         } else if (message.type === "pilot_result" && !message.ok) {
           showMessage(message.message || "Pilot command rejected.");
+        } else if (message.type === "pilot_result" && message.ok &&
+            message.message === "ESTOP reset request received.") {
+          showMessage("ESTOP reset requested. Waiting for MCU confirmation.");
         } else if (message.type === "simulation_state") {
           updateTelemetry(message.state);
         }
@@ -306,6 +325,43 @@ byId("estopButton").addEventListener("pointerdown", (event) => {
   axes.estop = false;
 });
 
+byId("resetEstopButton").addEventListener("click", (event) => {
+  event.preventDefault();
+  const link = latestState && latestState.link;
+  const mcu = latestState && latestState.mcu;
+  if (!pilotOwner || !socket || socket.readyState !== WebSocket.OPEN) {
+    showMessage("ESTOP reset unavailable: this tab must hold pilot control.");
+    return;
+  }
+  if (axes.throttle !== 0 || !link || link.armed || (mcu && mcu.armed)) {
+    showMessage("ESTOP reset refused: set throttle to 0% and disarm first.");
+    return;
+  }
+  if (!link || link.mcu_failsafe_latched !== true) {
+    showMessage("ESTOP reset unavailable: MCU ESTOP is not confirmed latched.");
+    return;
+  }
+  socket.send(JSON.stringify({ type: "pilot_reset" }));
+});
+
+heartbeatWorkerUrl = URL.createObjectURL(new Blob([
+  `setInterval(() => postMessage("tick"), ${HEARTBEAT_MS});`,
+], { type: "application/javascript" }));
+const heartbeatWorker = new Worker(heartbeatWorkerUrl);
+heartbeatWorker.addEventListener("message", (event) => {
+  if (event.data === "tick") {
+    sendPilotCommand();
+  }
+});
+heartbeatWorker.addEventListener("error", () => {
+  showMessage("Heartbeat worker failed. The bridge will disarm on timeout.");
+  if (socket) socket.close();
+});
+window.addEventListener("pagehide", () => {
+  heartbeatWorker.terminate();
+  if (heartbeatWorkerUrl !== null) URL.revokeObjectURL(heartbeatWorkerUrl);
+});
+
 document.addEventListener("contextmenu", (event) => event.preventDefault());
 document.addEventListener("gesturestart", (event) => event.preventDefault());
 document.addEventListener("selectstart", (event) => event.preventDefault());
@@ -313,4 +369,3 @@ bindSticks();
 renderSticks();
 renderDiagnostics();
 connect();
-window.setInterval(sendPilotCommand, HEARTBEAT_MS);

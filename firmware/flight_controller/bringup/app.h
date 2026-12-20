@@ -23,6 +23,7 @@
  ******************************************************************************/
 /*${prototype:start}*/
 void BOARD_InitHardware(void);
+void BOARD_InitRGBPins(void);
 /*${prototype:end}*/
 
 #endif /* _APP_H_ */

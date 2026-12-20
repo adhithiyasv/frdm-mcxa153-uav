@@ -5,6 +5,7 @@
 
 #define GRAVITY_MPS2 9.80665f
 #define CALIBRATION_SAMPLES 10U
+#define DEGREES_TO_RADIANS 0.017453292519943295f
 
 static float radians_to_degrees(float radians)
 {
@@ -13,16 +14,24 @@ static float radians_to_degrees(float radians)
 
 static float wrap_degrees(float degrees)
 {
-    while (degrees > 180.0f) degrees -= 360.0f;
-    while (degrees < -180.0f) degrees += 360.0f;
-    return degrees;
+    float wrapped;
+    if (!isfinite(degrees))
+    {
+        return 0.0f;
+    }
+    wrapped = fmodf(degrees + 180.0f, 360.0f);
+    if (wrapped < 0.0f)
+    {
+        wrapped += 360.0f;
+    }
+    return wrapped - 180.0f;
 }
 
 static void accelerometer_angles(const protocol_message_t *sample, float *roll, float *pitch)
 {
     *roll = radians_to_degrees(atan2f(sample->ay, sample->az));
     *pitch = radians_to_degrees(atan2f(-sample->ax, sqrtf((sample->ay * sample->ay) +
-                                                          (sample->az * sample->az))));
+                                                         (sample->az * sample->az))));
 }
 
 void IMU_ProcessorInit(imu_processor_t *processor, float filterTauSeconds)
@@ -43,6 +52,13 @@ imu_update_result_t IMU_ProcessSample(imu_processor_t *processor,
     float accMagnitude;
     float accelRoll;
     float accelPitch;
+    float rollRadians;
+    float pitchRadians;
+    float cosPitch;
+    float bodyRateCoupling;
+    float rollRate;
+    float pitchRate;
+    float yawRate;
 
     if ((processor == NULL) || (sample == NULL) || !isfinite(dtSeconds) ||
         (dtSeconds <= 0.0f) || (dtSeconds > 1.0f))
@@ -117,19 +133,46 @@ imu_update_result_t IMU_ProcessSample(imu_processor_t *processor,
         processor->attitude_initialized = true;
     }
 
-    processor->roll_deg += radians_to_degrees((sample->gx - processor->gyro_bias_x) * dtSeconds);
-    processor->pitch_deg += radians_to_degrees((sample->gy - processor->gyro_bias_y) * dtSeconds);
-    processor->yaw_deg += radians_to_degrees((sample->gz - processor->gyro_bias_z) * dtSeconds);
+    rollRadians = processor->roll_deg * DEGREES_TO_RADIANS;
+    pitchRadians = processor->pitch_deg * DEGREES_TO_RADIANS;
+    cosPitch = cosf(pitchRadians);
+    if (!isfinite(rollRadians) || !isfinite(pitchRadians) ||
+        (fabsf(cosPitch) < 0.1f))
+    {
+        return IMU_UPDATE_REJECTED;
+    }
+
+    /* Convert FRD body rates to 3-2-1 Euler rates. */
+    bodyRateCoupling = ((sample->gy - processor->gyro_bias_y) *
+                        sinf(rollRadians)) +
+                       ((sample->gz - processor->gyro_bias_z) *
+                        cosf(rollRadians));
+    rollRate = (sample->gx - processor->gyro_bias_x) +
+               (tanf(pitchRadians) * bodyRateCoupling);
+    pitchRate = ((sample->gy - processor->gyro_bias_y) *
+                 cosf(rollRadians)) -
+                ((sample->gz - processor->gyro_bias_z) *
+                 sinf(rollRadians));
+    yawRate = bodyRateCoupling / cosPitch;
+
+    processor->roll_deg += radians_to_degrees(rollRate * dtSeconds);
+    processor->pitch_deg += radians_to_degrees(pitchRate * dtSeconds);
+    processor->yaw_deg += radians_to_degrees(yawRate * dtSeconds);
     processor->roll_deg = wrap_degrees(processor->roll_deg);
     processor->pitch_deg = wrap_degrees(processor->pitch_deg);
     processor->yaw_deg = wrap_degrees(processor->yaw_deg);
 
-    if ((accMagnitude > (0.75f * GRAVITY_MPS2)) &&
-        (accMagnitude < (1.25f * GRAVITY_MPS2)))
+    /* Restrict gravity correction to samples with near-gravity specific force. */
+    if ((accMagnitude > (0.95f * GRAVITY_MPS2)) &&
+        (accMagnitude < (1.05f * GRAVITY_MPS2)))
     {
         float alpha = processor->filter_tau_s / (processor->filter_tau_s + dtSeconds);
-        processor->roll_deg = (alpha * processor->roll_deg) + ((1.0f - alpha) * accelRoll);
-        processor->pitch_deg = (alpha * processor->pitch_deg) + ((1.0f - alpha) * accelPitch);
+        processor->roll_deg = wrap_degrees(
+            processor->roll_deg + (1.0f - alpha) *
+            wrap_degrees(accelRoll - processor->roll_deg));
+        processor->pitch_deg = wrap_degrees(
+            processor->pitch_deg + (1.0f - alpha) *
+            wrap_degrees(accelPitch - processor->pitch_deg));
     }
 
     if (!isfinite(processor->roll_deg) || !isfinite(processor->pitch_deg) ||
@@ -150,7 +193,9 @@ void IMU_GetAttitude(const imu_processor_t *processor, attitude_t *attitude)
         return;
     }
 
-    attitude->roll_deg = processor->roll_deg - processor->neutral_roll_deg;
-    attitude->pitch_deg = processor->pitch_deg - processor->neutral_pitch_deg;
+    attitude->roll_deg = wrap_degrees(
+        processor->roll_deg - processor->neutral_roll_deg);
+    attitude->pitch_deg = wrap_degrees(
+        processor->pitch_deg - processor->neutral_pitch_deg);
     attitude->yaw_deg = processor->yaw_deg;
 }

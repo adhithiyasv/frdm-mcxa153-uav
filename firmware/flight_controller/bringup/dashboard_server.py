@@ -74,21 +74,33 @@ def validate_pilot_cmd(message: Any) -> dict[str, Any]:
 
 class _DashboardRequestHandler(SimpleHTTPRequestHandler):
     websocket_url = ""
+    websocket_port = 0
+
+    def end_headers(self) -> None:
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
 
     def do_GET(self) -> None:
         request_path = urlparse(self.path).path
         if request_path == "/controller":
             self.path = "/controller.html"
         elif request_path == "/dashboard-config.json":
-            websocket_port = urlparse(self.websocket_url).port
+            host_header = self.headers.get("Host", "")
+            request_host = urlparse(f"//{host_header}").hostname
+            if request_host:
+                formatted_host = (
+                    f"[{request_host}]" if ":" in request_host else request_host
+                )
+                websocket_url = f"ws://{formatted_host}:{self.websocket_port}/ws"
+            else:
+                websocket_url = self.websocket_url
             payload = json.dumps({
-                "websocket_url": self.websocket_url,
-                "websocket_port": websocket_port,
+                "websocket_url": websocket_url,
+                "websocket_port": self.websocket_port,
             }).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(payload)))
-            self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(payload)
             return
@@ -99,9 +111,29 @@ class _DashboardRequestHandler(SimpleHTTPRequestHandler):
 
 
 class TelemetryWebSocketServer:
-    def __init__(self, host: str, port: int, pilot_control_enabled: bool = True):
+    def __init__(
+        self,
+        host: str,
+        port: int,
+        pilot_control_enabled: bool = True,
+        http_port: int = 8766,
+        allowed_origin_hosts: set[str] | None = None,
+    ):
         self.host = host
         self.port = port
+        self.http_port = http_port
+        self.allowed_origin_hosts = {
+            host.lower(),
+            "localhost",
+            "127.0.0.1",
+            "::1",
+        } if host not in ("0.0.0.0", "") else {
+            "localhost", "127.0.0.1", "::1",
+        }
+        if allowed_origin_hosts is not None:
+            self.allowed_origin_hosts.update(
+                item.lower() for item in allowed_origin_hosts
+            )
         self.pilot_control_enabled = pilot_control_enabled
         self._loop: asyncio.AbstractEventLoop | None = None
         self._server: Any = None
@@ -109,12 +141,15 @@ class TelemetryWebSocketServer:
         self._latest: dict[str, dict[str, Any]] = {}
         self._thread: threading.Thread | None = None
         self._ready = threading.Event()
+        self._startup_cancelled = threading.Event()
         self._rate_lock = threading.Lock()
         self._pending_lock = threading.Lock()
+        self._pilot_message_lock = threading.Lock()
         self._pending: dict[str, tuple[str, dict[str, Any], str | None]] = {}
         self._flush_scheduled = False
         self._received_times: deque[float] = deque()
         self._pilot_messages: queue.Queue[dict[str, Any]] = queue.Queue(maxsize=8)
+        self._pilot_safety_messages: deque[dict[str, Any]] = deque()
         self._pilot_owner: Any = None
         self._pilot_waiters: deque[Any] = deque()
         self._pilot_rtt_lock = threading.Lock()
@@ -127,6 +162,8 @@ class TelemetryWebSocketServer:
         self._thread.start()
         if not self._ready.wait(timeout):
             self._startup_error = TimeoutError("WebSocket server startup timed out")
+            self._startup_cancelled.set()
+            self._thread.join(timeout=2.0)
             return False
         if self._startup_error is not None:
             print(f"Dashboard WebSocket unavailable: {self._startup_error}")
@@ -162,6 +199,12 @@ class TelemetryWebSocketServer:
             return
 
         self._ready.set()
+        if self._startup_cancelled.is_set():
+            self._server.close()
+            loop.run_until_complete(self._server.wait_closed())
+            self.running = False
+            loop.close()
+            return
         try:
             loop.run_forever()
         finally:
@@ -177,8 +220,24 @@ class TelemetryWebSocketServer:
     async def _handle_client(self, websocket: Any, path: str | None = None) -> None:
         import websockets
 
-        if path is not None and urlparse(path).path != "/ws":
+        request = getattr(websocket, "request", None)
+        request_path = path
+        if request_path is None:
+            request_path = getattr(request, "path", None)
+        if request_path is None:
+            request_path = getattr(websocket, "path", None)
+        if request_path is None or urlparse(request_path).path != "/ws":
             await websocket.close(code=1008, reason="Use /ws")
+            return
+        headers = (
+            getattr(request, "headers", None)
+            or getattr(websocket, "request_headers", {})
+        )
+        origin = headers.get("Origin")
+        if origin is not None and not self._origin_is_allowed(
+            origin, headers.get("Host", "")
+        ):
+            await websocket.close(code=1008, reason="Origin not allowed")
             return
         pending: dict[str, str] = {}
         ready = asyncio.Event()
@@ -277,6 +336,30 @@ class TelemetryWebSocketServer:
                         "client_timestamp_ms": command["client_timestamp_ms"],
                     }))
                     continue
+                if isinstance(message, dict) and message.get("type") == "pilot_reset":
+                    if set(message) != {"type"}:
+                        await websocket.send(json.dumps({
+                            "type": "pilot_result",
+                            "ok": False,
+                            "message": "Malformed ESTOP reset request.",
+                        }))
+                    elif websocket is not self._pilot_owner:
+                        await websocket.send(json.dumps({
+                            "type": "pilot_status",
+                            "owner": False,
+                            "message": "This connection is read-only.",
+                        }))
+                    else:
+                        self._queue_pilot_message({
+                            "event": "reset",
+                            "received_at": high_resolution_time(),
+                        })
+                        await websocket.send(json.dumps({
+                            "type": "pilot_result",
+                            "ok": True,
+                            "message": "ESTOP reset request received.",
+                        }))
+                    continue
                 if isinstance(message, dict) and message.get("type") == "pilot_rtt":
                     valid_report = (
                         websocket is self._pilot_owner
@@ -350,14 +433,72 @@ class TelemetryWebSocketServer:
                     break
 
     def _queue_pilot_message(self, message: dict[str, Any]) -> None:
-        try:
-            self._pilot_messages.put_nowait(message)
-        except queue.Full:
+        priority = (
+            message.get("event") in ("connect", "disconnect", "invalid", "reset")
+            or (
+                message.get("event") == "command"
+                and message.get("estop") is True
+            )
+        )
+        with self._pilot_message_lock:
+            if priority:
+                if (
+                    message.get("event") in ("disconnect", "invalid")
+                    or (
+                        message.get("event") == "command"
+                        and message.get("estop") is True
+                    )
+                ):
+                    while True:
+                        try:
+                            self._pilot_messages.get_nowait()
+                        except queue.Empty:
+                            break
+                self._pilot_safety_messages.append(message)
+                return
             try:
-                self._pilot_messages.get_nowait()
-            except queue.Empty:
-                pass
-            self._pilot_messages.put_nowait(message)
+                self._pilot_messages.put_nowait(message)
+            except queue.Full:
+                try:
+                    self._pilot_messages.get_nowait()
+                except queue.Empty:
+                    pass
+                try:
+                    self._pilot_messages.put_nowait(message)
+                except queue.Full:
+                    return
+
+    def _origin_is_allowed(self, origin: str, request_host: str) -> bool:
+        parsed_origin = urlparse(origin)
+        try:
+            origin_port = parsed_origin.port
+        except ValueError:
+            return False
+        request_hostname = urlparse(f"//{request_host}").hostname
+        origin_hostname = parsed_origin.hostname
+        if (
+            parsed_origin.scheme != "http"
+            or origin_hostname is None
+            or request_hostname is None
+            or origin_port != self.http_port
+            or parsed_origin.path not in ("", "/")
+            or parsed_origin.query
+            or parsed_origin.fragment
+            or parsed_origin.username is not None
+            or parsed_origin.password is not None
+        ):
+            return False
+        if origin_hostname.lower() not in self.allowed_origin_hosts:
+            return False
+        loopback_hosts = {"localhost", "127.0.0.1", "::1"}
+        if origin_hostname.lower() == request_hostname.lower():
+            return True
+        if (
+            origin_hostname.lower() in loopback_hosts
+            and request_hostname.lower() in loopback_hosts
+        ):
+            return True
+        return False
 
     def _publish(
         self,
@@ -437,10 +578,13 @@ class TelemetryWebSocketServer:
         )
 
     def get_pilot_message(self) -> dict[str, Any] | None:
-        try:
-            return self._pilot_messages.get_nowait()
-        except queue.Empty:
-            return None
+        with self._pilot_message_lock:
+            if self._pilot_safety_messages:
+                return self._pilot_safety_messages.popleft()
+            try:
+                return self._pilot_messages.get_nowait()
+            except queue.Empty:
+                return None
 
     def get_pilot_rtt_ms(self) -> float | None:
         with self._pilot_rtt_lock:
@@ -448,7 +592,16 @@ class TelemetryWebSocketServer:
 
     def stop(self) -> None:
         loop = self._loop
-        if loop is None or not self.running:
+        if loop is None:
+            if self._thread is not None:
+                self._thread.join(timeout=2.0)
+            return
+        if not self.running:
+            self._startup_cancelled.set()
+            if not loop.is_closed():
+                loop.call_soon_threadsafe(loop.stop)
+            if self._thread is not None:
+                self._thread.join(timeout=2.0)
             return
 
         async def close_server() -> None:
@@ -479,7 +632,9 @@ class DashboardService:
         self.http_port = http_port
         self.websocket_port = websocket_port
         self.websocket = TelemetryWebSocketServer(
-            host, websocket_port, pilot_control_enabled=pilot_control_enabled
+            host, websocket_port,
+            pilot_control_enabled=pilot_control_enabled,
+            http_port=http_port,
         )
         self._http: ThreadingHTTPServer | None = None
         self._http_thread: threading.Thread | None = None
@@ -508,23 +663,33 @@ class DashboardService:
         return f"http://{self._client_host()}:{self.http_port}/"
 
     def start(self) -> None:
+        client_host = self._client_host()
+        self.websocket.allowed_origin_hosts.add(client_host.lower())
         self.websocket.start()
         try:
-            client_host = self._client_host()
             handler_type = type(
                 "ConfiguredDashboardRequestHandler",
                 (_DashboardRequestHandler,),
-                {"websocket_url": f"ws://{client_host}:{self.websocket_port}/ws"},
+                {
+                    "websocket_url": f"ws://{client_host}:{self.websocket_port}/ws",
+                    "websocket_port": self.websocket_port,
+                },
             )
             handler = partial(handler_type, directory=str(self.directory))
             self._http = ThreadingHTTPServer((self.host, self.http_port), handler)
-        except OSError as error:
+            self._http_thread = threading.Thread(
+                target=self._http.serve_forever,
+                name="uav-dashboard-http",
+                daemon=True,
+            )
+            self._http_thread.start()
+        except (OSError, RuntimeError) as error:
             print(f"Dashboard HTTP server unavailable: {error}")
+            if self._http is not None:
+                self._http.server_close()
+                self._http = None
+            self.websocket.stop()
             return
-        self._http_thread = threading.Thread(
-            target=self._http.serve_forever, name="uav-dashboard-http", daemon=True
-        )
-        self._http_thread.start()
         self.http_running = True
         print(f"Web / Mobile Controller: {self.controller_url}")
 

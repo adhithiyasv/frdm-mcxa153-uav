@@ -23,6 +23,7 @@ button{font:inherit;color:inherit;touch-action:none}
 .controls button{min-height:54px;border:1px solid var(--border);border-radius:7px;background:#14212b;font:700 11px var(--mono);letter-spacing:.07em}
 .arm-button{border-color:#326052!important;color:var(--green)}.arm-button.pressing{background:#183c30}.arm-button.armed{color:var(--amber);border-color:#67532d!important}
 .cut-button{color:#f4d18e}.estop-button{color:#fff;background:#761e2d!important;border-color:#e34b5b!important;min-height:60px!important}
+.reset-estop-button{color:var(--amber);border-color:#67532d!important}.reset-estop-button:disabled{opacity:.42}
 .controls p{min-height:28px;margin:0;color:var(--muted);text-align:center;font:9px/1.5 var(--mono)}
 footer{text-align:center;color:#71818d;font:8px var(--mono);letter-spacing:.08em;padding-bottom:1px}
 .rotate-notice{display:none}

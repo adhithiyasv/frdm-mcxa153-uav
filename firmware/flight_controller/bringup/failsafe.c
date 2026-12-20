@@ -18,7 +18,10 @@ void FAILSAFE_Disarm(failsafe_state_t *state, failsafe_reason_t reason, bool lat
     {
         state->armed = false;
         state->latched = state->latched || latch;
-        state->reason = reason;
+        if (!state->latched || latch)
+        {
+            state->reason = reason;
+        }
     }
 }
 

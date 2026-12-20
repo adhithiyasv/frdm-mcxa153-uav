@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 import statistics
 import sys
+import threading
 import time
 from typing import Any, Callable
 
@@ -26,6 +27,7 @@ from hil_protocol import (
     encode_virtual_imu,
 )
 from simulation.vehicle import VehicleState, VirtualQuadcopter
+from windows_timing import HighResolutionWait
 
 SENSOR_PERIOD_S = 0.01
 PHYSICS_STEPS_PER_SENSOR = 5
@@ -360,6 +362,8 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
         "mcu_control_duration_us": [],
     }
     counters = {"mcu_deadline_misses": 0, "mcu_failsafe_count": 0}
+    wait_stop = threading.Event()
+    waiter: HighResolutionWait | None = None
     summary: dict[str, Any] = {
         "schema": "frdm-mcxa153-uav-hil-acceptance-v1",
         "status": "INCOMPLETE",
@@ -393,8 +397,21 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
         writer = csv.DictWriter(log_file, fieldnames=LOG_FIELDS)
         writer.writeheader()
         link = SerialHIL(serial_port)
+        waiter = HighResolutionWait()
         clock = McuClockMapper()
         command_sequence = 0
+
+        def next_command_sequence() -> int:
+            nonlocal command_sequence
+            sequence = command_sequence
+            command_sequence = (command_sequence + 1) & 0xFFFF
+            return sequence
+
+        def wait_until(timeout_s: float) -> None:
+            if waiter is None:
+                raise RuntimeError("acceptance timing waiter is unavailable")
+            waiter.wait(wait_stop, timeout_s)
+
         for sync_sequence in range(5):
             timestamp_ms = int(time.perf_counter() * 1000) & 0xFFFFFFFF
             frame, tx_s, rx_s = link.exchange(
@@ -425,7 +442,8 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
         pitch_step_states: list[VehicleState] = []
         disturbance_states: list[VehicleState] = []
         recovery_states: list[VehicleState] = []
-        motor_step_values: list[tuple[int, int, int, int]] = []
+        roll_motor_values: list[tuple[int, int, int, int]] = []
+        pitch_motor_values: list[tuple[int, int, int, int]] = []
         stage_armed: dict[str, bool] = {}
         next_due = time.perf_counter()
 
@@ -514,7 +532,7 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
             nonlocal sensor_sequence, last_sensor_timestamp_ms, sample_number, next_due
             now = time.perf_counter()
             if now < next_due:
-                time.sleep(next_due - now)
+                wait_until(next_due - now)
             elif now - next_due > SENSOR_PERIOD_S:
                 next_due = now
             next_due += SENSOR_PERIOD_S
@@ -582,7 +600,11 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
                 timing["mcu_control_period_us"].append(
                     float(current_telemetry.control_period_us)
                 )
-            if current_telemetry.control_duration_us is not None:
+            if (
+                current_telemetry.calibrated
+                and current_telemetry.control_duration_us is not None
+                and current_telemetry.control_duration_us > 0
+            ):
                 timing["mcu_control_duration_us"].append(
                     float(current_telemetry.control_duration_us)
                 )
@@ -619,17 +641,23 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
         if not current_telemetry.calibrated:
             raise RuntimeError("MCU did not calibrate from 12 stationary virtual IMU samples")
 
-        truncated_timestamp = int(time.perf_counter() * 1000) & 0xFFFFFFFF
         if link.port.write(b"\xA5\x5A") != 2:
             raise OSError("failed to write truncated HIL frame bytes")
-        time.sleep(0.05)
+        recovery_deadline = time.perf_counter() + 0.05
+        while time.perf_counter() < recovery_deadline:
+            if int(getattr(link.port, "in_waiting", 0)) > 0:
+                break
+            remaining = recovery_deadline - time.perf_counter()
+            if remaining <= 0:
+                break
+            wait_until(min(0.001, remaining))
         recovery_timestamp = int(time.perf_counter() * 1000) & 0xFFFFFFFF
+        recovery_sequence = next_command_sequence()
         recovery_frame, _, recovery_rx_s = link.exchange(
-            encode_sync(command_sequence, recovery_timestamp),
-            command_sequence, recovery_timestamp,
+            encode_sync(recovery_sequence, recovery_timestamp),
+            recovery_sequence, recovery_timestamp,
         )
         recovery_telemetry = decode_motor(recovery_frame)
-        command_sequence = (command_sequence + 1) & 0xFFFF
         tests["truncated_frame_recovery"] = {
             "status": (
                 "PASS" if truncated_frame_recovery_passed(recovery_telemetry)
@@ -650,11 +678,10 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
         high_throttle_setpoint = PilotSetpoint(0.0, 0.0, 0.0, 0.60)
         pilot_seq, pilot_timestamp = send_pilot(high_throttle_setpoint, "direct_arm_high_throttle")
         high_arm_timestamp = int(time.perf_counter() * 1000) & 0xFFFFFFFF
-        high_arm_sequence = command_sequence
+        high_arm_sequence = next_command_sequence()
         link.send(
             encode_command(high_arm_sequence, high_arm_timestamp, CMD_ARM)
         )
-        command_sequence = (command_sequence + 1) & 0xFFFF
         write_event(
             "MCU_HIGH_THROTTLE_ARM_TX", "direct_arm_high_throttle",
             current_state, current_telemetry, pilot_seq, pilot_timestamp,
@@ -681,12 +708,12 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
         hover_setpoint = PilotSetpoint(0.0, 0.0, 0.0, 0.0, True, 0.3)
         pilot_seq, pilot_timestamp = send_pilot(hover_setpoint, "arm_hover")
         arm_timestamp = int(time.perf_counter() * 1000) & 0xFFFFFFFF
+        arm_sequence = next_command_sequence()
         arm_frame, arm_tx_s, arm_rx_s = link.exchange(
-            encode_command(command_sequence, arm_timestamp, CMD_ARM),
-            command_sequence, arm_timestamp,
+            encode_command(arm_sequence, arm_timestamp, CMD_ARM),
+            arm_sequence, arm_timestamp,
         )
         arm_telemetry = decode_motor(arm_frame)
-        command_sequence = (command_sequence + 1) & 0xFFFF
         write_event(
             "MCU_ARM_RESPONSE", "arm_hover", current_state, arm_telemetry,
             pilot_seq, pilot_timestamp, mcu_seq=arm_frame.sequence,
@@ -697,6 +724,8 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
             "status": "PASS" if arm_telemetry.armed else "FAIL",
             "mcu_armed": arm_telemetry.armed,
         }
+        if tests["arm"]["status"] != "PASS":
+            raise RuntimeError("MCU rejected the safe ARM request")
         current_telemetry = arm_telemetry
         if current_telemetry.armed and not vehicle.arm():
             raise RuntimeError("virtual ESC model refused ARM")
@@ -715,12 +744,12 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
             raise RuntimeError("armed control did not produce nonzero motor commands before SYNC")
 
         sync_timestamp = int(time.perf_counter() * 1000) & 0xFFFFFFFF
+        sync_sequence = next_command_sequence()
         sync_frame, sync_tx_s, sync_rx_s = link.exchange(
-            encode_sync(command_sequence, sync_timestamp),
-            command_sequence, sync_timestamp,
+            encode_sync(sync_sequence, sync_timestamp),
+            sync_sequence, sync_timestamp,
         )
         sync_telemetry = decode_motor(sync_frame)
-        command_sequence = (command_sequence + 1) & 0xFFFF
         write_event(
             "MCU_SYNC_ZERO_RESPONSE", "sync_motor_zero", current_state,
             sync_telemetry, mcu_seq=sync_frame.sequence,
@@ -756,12 +785,12 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
 
         pilot_seq, pilot_timestamp = send_pilot(hover_setpoint, "rearm_after_sync")
         rearm_timestamp = int(time.perf_counter() * 1000) & 0xFFFFFFFF
+        rearm_sequence = next_command_sequence()
         rearm_frame, rearm_tx_s, rearm_rx_s = link.exchange(
-            encode_command(command_sequence, rearm_timestamp, CMD_ARM),
-            command_sequence, rearm_timestamp,
+            encode_command(rearm_sequence, rearm_timestamp, CMD_ARM),
+            rearm_sequence, rearm_timestamp,
         )
         arm_telemetry = decode_motor(rearm_frame)
-        command_sequence = (command_sequence + 1) & 0xFFFF
         write_event(
             "MCU_REARM_RESPONSE", "rearm_after_sync", current_state,
             arm_telemetry, pilot_seq, pilot_timestamp,
@@ -821,7 +850,10 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
                 target.append(current_state)
                 stage_armed[name] = stage_armed[name] and current.armed
                 if current.armed and any(command > 0 for command in current.commands):
-                    motor_step_values.append(current.commands)
+                    if name == "roll_step_positive":
+                        roll_motor_values.append(current.commands)
+                    elif name == "pitch_step_forward":
+                        pitch_motor_values.append(current.commands)
 
         run_step_phase(
             "roll_step_positive",
@@ -855,9 +887,22 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
                 stage_armed["disturbance_recovery"] and current_telemetry.armed
             )
 
-        step_response = any(
-            max(commands) - min(commands) > 5 for commands in motor_step_values
+        roll_motor_response = any(
+            commands[0] + commands[3] > commands[1] + commands[2] + 5
+            for commands in roll_motor_values
         )
+        pitch_motor_response = any(
+            commands[0] + commands[1] < commands[2] + commands[3] - 5
+            for commands in pitch_motor_values
+        )
+        positive_roll_response = max(
+            (_attitude_deg(state)[0] for state in roll_step_states),
+            default=0.0,
+        ) > 0.05
+        negative_pitch_response = min(
+            (_attitude_deg(state)[1] for state in pitch_step_states),
+            default=0.0,
+        ) < -0.05
         roll_pitch_armed = all(
             stage_armed.get(name, False)
             for name in (
@@ -865,9 +910,17 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
                 "pitch_step_forward", "pitch_recovery",
             )
         )
+        roll_pitch_pass = (
+            roll_motor_response and pitch_motor_response
+            and positive_roll_response and negative_pitch_response
+            and roll_pitch_armed
+        )
         tests["roll_pitch_response"] = {
-            "status": "PASS" if step_response and roll_pitch_armed else "FAIL",
-            "nonzero_differential_mcu_commands": step_response,
+            "status": "PASS" if roll_pitch_pass else "FAIL",
+            "roll_motor_differential": roll_motor_response,
+            "pitch_motor_differential": pitch_motor_response,
+            "positive_roll_attitude": positive_roll_response,
+            "negative_pitch_attitude": negative_pitch_response,
             "mcu_armed_throughout": roll_pitch_armed,
             "roll_samples": len(roll_step_states),
             "pitch_samples": len(pitch_step_states),
@@ -914,9 +967,10 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
         }
 
         disarm_timestamp = int(time.perf_counter() * 1000) & 0xFFFFFFFF
+        disarm_sequence = next_command_sequence()
         disarm_frame, disarm_tx_s, disarm_rx_s = link.exchange(
-            encode_command(command_sequence, disarm_timestamp, CMD_DISARM),
-            command_sequence, disarm_timestamp,
+            encode_command(disarm_sequence, disarm_timestamp, CMD_DISARM),
+            disarm_sequence, disarm_timestamp,
         )
         final_telemetry = decode_motor(disarm_frame)
         write_event(
@@ -952,9 +1006,13 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
         return 1
     finally:
         try:
-            if serial_port.is_open and "link" in locals():
+            if (
+                serial_port.is_open and "link" in locals()
+                and "next_command_sequence" in locals()
+            ):
                 final_timestamp = int(time.perf_counter() * 1000) & 0xFFFFFFFF
-                packet = encode_command(command_sequence, final_timestamp, CMD_DISARM)
+                final_sequence = next_command_sequence()
+                packet = encode_command(final_sequence, final_timestamp, CMD_DISARM)
                 if serial_port.write(packet) != len(packet):
                     summary["final_safety_action"] = "partial DISARM write"
                 else:
@@ -965,6 +1023,8 @@ def run_acceptance(port_name: str, baud: int, log_path: Path, summary_path: Path
         if log_file is not None:
             log_file.flush()
             log_file.close()
+        if waiter is not None:
+            waiter.close()
         summary_path.parent.mkdir(parents=True, exist_ok=True)
         summary_path.write_text(
             json.dumps(summary, indent=2, allow_nan=False) + "\n",

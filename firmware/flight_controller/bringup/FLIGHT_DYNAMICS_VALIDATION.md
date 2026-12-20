@@ -3,15 +3,34 @@
 **Date:** 2026-11-11  
 **Scope:** Virtual-plant characterization only. These tests do not use or
 emulate MCU control output, and do not establish controlled flight or live HIL.
+The recorded cases below are historical results from the original 10-inch
+propeller defaults; they are not results for the current propulsion defaults.
 
 ## Method and model
 
-The plant uses the default virtual configuration (`0.65 kg` vehicle, 2 ms
-integration step, 100 Hz virtual sensor output). Each plant run explicitly
-arms the virtual ESCs. Fixed motor values below are **open-loop plant test
-stimuli**, not MCU telemetry and not a substitute controller. The actual
-closed-loop HIL path was unavailable because no MCXA153 serial device was
-present.
+The historical plant runs used a `0.65 kg` vehicle, 2 ms integration step,
+100 Hz virtual sensor output, a 2200 KV motor, and 10-inch propellers. Each
+plant run explicitly armed the virtual ESCs. Fixed motor values below are
+**open-loop plant test stimuli**, not MCU telemetry and not a substitute
+controller. The actual closed-loop HIL path was unavailable because no
+MCXA153 serial device was present.
+
+The current default propulsion configuration pairs the 2200 KV motor with a
+5-inch, 2.25-inch-pitch propeller. Its 1000-step (2 s) open-loop command sweep
+from 100 through 900 is strictly increasing in RPM, thrust, and reaction
+torque, and stays below the motor's 22 A steady-state limit. At command 900,
+the model produces 25,562.6 RPM, 5.024 N thrust, 0.014692 Nm propeller reaction
+torque, and 15.695 A winding current. At that speed, propeller load plus the
+motor's modeled friction is about 0.0682 Nm, requiring about 15.7 A with
+`Kt = 0.0043406 Nm/A`; this leaves current headroom rather than pinning the
+rotor speed at the current clamp. The 4S battery's modeled internal resistance
+is 0.03 ohm so the startup transient does not turn the former 45 milliohm
+assumption into a spurious low-voltage cutoff at high commands.
+
+Regression tests also apply 1000-step Quad-X yaw, roll, and pitch differentials
+and check that the rotor-speed patterns differ and the angular-rate signs
+follow the firmware mixer. These are plant-axis checks only; they do not
+demonstrate closed-loop flight stability.
 
 Virtual pressure is generated from simulated position using the atmosphere
 model and filtered by the sensor model; it is not substituted with the MCU
@@ -48,6 +67,30 @@ and angular rate. Ground truth and sensor fields are recorded separately.
   motor/propeller throttle-to-thrust map or an aircraft hover.
 - No phone commands, MCU attitude estimates, MCU altitude estimates, or MCU
   motor outputs were present in these records.
+
+## Delayed closed-loop regression (2026-12-20)
+
+The end-to-end regression mirrors the HIL controller PID, mixer, sensor
+mapping, complementary estimator, timestamp-derived `dt`, delayed sensor
+delivery, and delayed motor-command application. It runs the virtual plant
+with a 1 ms physics step and 100 Hz sensors at `(20 ms update, 20 ms delay)`
+and `(25 ms update, 30 ms delay)`.
+
+The firmware uses attitude proportional gain `0.06`, roll/pitch rate gains
+`(0.12, 0.0, 0.006)`, yaw rate gains `(1.50, 0.05, 0.0)`, and HIL hover
+feed-forward `0.395`. The estimator converts FRD body rates to 3-2-1 Euler
+rates and only blends accelerometer angles when specific-force magnitude is
+within 5% of gravity.
+
+| Update / delay | Peak absolute roll / pitch | Settled roll / pitch | Yaw heading delta (+ / -) | Saturation | Hover altitude / vertical speed |
+|---|---:|---:|---:|---:|---:|
+| 20 / 20 ms | 14.80 / 15.62 deg | 0.29 / 1.31 deg | +0.935 / -0.303 rad | 0 powered ticks | 0.342 m / +0.044 m/s |
+| 25 / 30 ms | 17.55 / 17.54 deg | 0.53 / 0.87 deg | +0.937 / -0.291 rad | 0 powered ticks | 0.328 m / -0.074 m/s |
+
+Both cases also produced the expected roll/pitch motor differentials, recovered
+from the modeled `0.002 Nm` roll disturbance, and commanded `(0,0,0,0)` at zero
+throttle. These are offline virtual-plant results for the controller equations,
+not COM5 acceptance evidence or proof of physical-flight safety.
 
 ## Required follow-up before controlled-flight acceptance
 

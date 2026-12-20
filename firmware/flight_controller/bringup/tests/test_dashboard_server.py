@@ -50,6 +50,7 @@ class DashboardServerTests(unittest.TestCase):
             html = response.read().decode("utf-8")
         self.assertIn("Mode 2", html)
         self.assertIn("EMERGENCY STOP", html)
+        self.assertIn('id="resetEstopButton"', html)
 
     def test_pilot_command_validation_rejects_ranges_and_bad_types(self):
         message = {
@@ -123,6 +124,37 @@ class DashboardServerTests(unittest.TestCase):
             self.assertEqual(disconnect["event"], "disconnect")
         asyncio.run(verify())
 
+    def test_estop_reset_websocket_action_is_owner_only_and_explicit(self):
+        async def verify():
+            uri = f"ws://127.0.0.1:{self.websocket_port}/ws"
+            async with websockets.connect(uri) as owner, websockets.connect(uri) as observer:
+                await owner.send(json.dumps({"type": "pilot_claim"}))
+                self.assertTrue(json.loads(await owner.recv())["owner"])
+                self.assertEqual(self.service.get_pilot_message()["event"], "connect")
+
+                await observer.send(json.dumps({"type": "pilot_claim"}))
+                self.assertFalse(json.loads(await observer.recv())["owner"])
+                await observer.send(json.dumps({"type": "pilot_reset"}))
+                denied = json.loads(await observer.recv())
+                self.assertEqual(denied["type"], "pilot_status")
+                self.assertFalse(denied["owner"])
+                self.assertIsNone(self.service.get_pilot_message())
+
+                await owner.send(json.dumps({"type": "pilot_reset"}))
+                accepted = json.loads(await owner.recv())
+                self.assertEqual(accepted["type"], "pilot_result")
+                self.assertTrue(accepted["ok"])
+                self.assertEqual(self.service.get_pilot_message()["event"], "reset")
+
+                await owner.send(json.dumps({
+                    "type": "pilot_reset",
+                    "throttle": 0.0,
+                }))
+                malformed = json.loads(await owner.recv())
+                self.assertFalse(malformed["ok"])
+                self.assertIsNone(self.service.get_pilot_message())
+        asyncio.run(verify())
+
     def test_waiting_controller_receives_pilot_control_after_owner_disconnects(self):
         async def verify():
             uri = f"ws://127.0.0.1:{self.websocket_port}/ws"
@@ -155,6 +187,53 @@ class DashboardServerTests(unittest.TestCase):
                 await second.close()
         asyncio.run(verify())
 
+    def test_saturated_pilot_queue_preserves_safety_events(self):
+        websocket = self.service.websocket
+        for sequence in range(8):
+            websocket._queue_pilot_message({
+                "event": "command",
+                "sequence": sequence,
+                "estop": False,
+            })
+        websocket._queue_pilot_message({
+            "event": "invalid",
+            "reason": "malformed command",
+        })
+        websocket._queue_pilot_message({
+            "event": "command",
+            "estop": True,
+            "sequence": 8,
+        })
+        websocket._queue_pilot_message({"event": "disconnect"})
+
+        self.assertEqual(
+            [websocket.get_pilot_message()["event"] for _ in range(3)],
+            ["invalid", "command", "disconnect"],
+        )
+
+    def test_websocket_rejects_cross_origin_and_non_websocket_paths(self):
+        async def verify():
+            origin = f"http://127.0.0.1:{self.http_port}"
+            uri = f"ws://127.0.0.1:{self.websocket_port}/ws"
+            async with websockets.connect(uri, origin=origin) as client:
+                await client.send(json.dumps({"type": "pilot_claim"}))
+                self.assertTrue(json.loads(await client.recv())["owner"])
+                self.assertEqual(self.service.get_pilot_message()["event"], "connect")
+
+            async with websockets.connect(
+                uri, origin=f"http://evil.example:{self.http_port}"
+            ) as client:
+                with self.assertRaises(websockets.ConnectionClosedError) as closed:
+                    await client.recv()
+                self.assertEqual(closed.exception.code, 1008)
+
+            wrong_path = f"ws://127.0.0.1:{self.websocket_port}/not-ws"
+            async with websockets.connect(wrong_path, origin=origin) as client:
+                with self.assertRaises(websockets.ConnectionClosedError) as closed:
+                    await client.recv()
+                self.assertEqual(closed.exception.code, 1008)
+        asyncio.run(verify())
+
     def test_invalid_nonfinite_pilot_command_is_queued_as_safety_event(self):
         async def verify():
             uri = f"ws://127.0.0.1:{self.websocket_port}/ws"
@@ -181,6 +260,7 @@ class DashboardServerTests(unittest.TestCase):
     def test_dashboard_http_and_runtime_websocket_config_are_served(self):
         with urllib.request.urlopen(f"http://127.0.0.1:{self.http_port}/", timeout=2) as response:
             html = response.read().decode("utf-8")
+            self.assertEqual(response.headers.get("Cache-Control"), "no-store")
         self.assertIn("Interactive 3D virtual quadcopter", html)
         self.assertIn("SIMULATION ONLY", html)
         for element_id in ("stateBadge", "rollInstrument", "pitchInstrument",
@@ -191,9 +271,32 @@ class DashboardServerTests(unittest.TestCase):
             f"http://127.0.0.1:{self.http_port}/dashboard-config.json", timeout=2
         ) as response:
             config = json.loads(response.read())
+            self.assertEqual(response.headers.get("Cache-Control"), "no-store")
         self.assertEqual(config["websocket_url"],
                          f"ws://127.0.0.1:{self.websocket_port}/ws")
         self.assertEqual(config["websocket_port"], self.websocket_port)
+
+        for asset_path in ("/app.js", "/controller.js", "/styles.css",
+                           "/vendor/three.module.js"):
+            with urllib.request.urlopen(
+                f"http://127.0.0.1:{self.http_port}{asset_path}", timeout=2
+            ) as response:
+                self.assertEqual(
+                    response.headers.get("Cache-Control"),
+                    "no-store",
+                    asset_path,
+                )
+
+        request = urllib.request.Request(
+            f"http://127.0.0.1:{self.http_port}/dashboard-config.json",
+            headers={"Host": f"localhost:{self.http_port}"},
+        )
+        with urllib.request.urlopen(request, timeout=2) as response:
+            local_config = json.loads(response.read())
+        self.assertEqual(
+            local_config["websocket_url"],
+            f"ws://localhost:{self.websocket_port}/ws",
+        )
 
     def test_controller_includes_live_arm_gate_and_uart_diagnostics(self):
         with urllib.request.urlopen(
@@ -202,6 +305,19 @@ class DashboardServerTests(unittest.TestCase):
             html = response.read().decode("utf-8")
         for element_id in ("armBanner", "txSequence", "pilotOwner", "mcuRxRate", "armGate"):
             self.assertIn(f'id="{element_id}"', html)
+        controller_js = (
+            Path(__file__).resolve().parents[1] / "dashboard" / "controller.js"
+        ).read_text(encoding="utf-8")
+        self.assertIn("new Worker(heartbeatWorkerUrl)", controller_js)
+        self.assertIn('postMessage("tick")', controller_js)
+        self.assertIn('if (event.data === "tick")', controller_js)
+        self.assertNotIn("performance.now() - event.data", controller_js)
+        self.assertIn('type: "pilot_reset"', controller_js)
+        self.assertNotIn("window.setInterval(sendPilotCommand", controller_js)
+        app_js = (
+            Path(__file__).resolve().parents[1] / "dashboard" / "app.js"
+        ).read_text(encoding="utf-8")
+        self.assertIn("attitude[2] * radians", app_js)
 
     def test_websocket_start_failure_does_not_prevent_dashboard_http(self):
         with socket.socket() as occupied:
@@ -223,6 +339,27 @@ class DashboardServerTests(unittest.TestCase):
                     f"http://127.0.0.1:{service.http_port}/", timeout=2
                 ) as response:
                     self.assertEqual(response.status, 200)
+            finally:
+                service.stop()
+
+    def test_http_start_failure_stops_websocket_server(self):
+        with socket.socket() as occupied:
+            occupied.bind(("127.0.0.1", 0))
+            occupied.listen()
+            occupied_port = occupied.getsockname()[1]
+            websocket_port = available_port()
+            dashboard_path = Path(__file__).resolve().parents[1] / "dashboard"
+            service = DashboardService(
+                dashboard_path,
+                http_port=occupied_port,
+                websocket_port=websocket_port,
+            )
+            service.start()
+            try:
+                self.assertFalse(service.http_running)
+                self.assertFalse(service.websocket_running)
+                with socket.socket() as probe:
+                    probe.bind(("127.0.0.1", websocket_port))
             finally:
                 service.stop()
 

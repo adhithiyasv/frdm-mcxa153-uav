@@ -48,8 +48,10 @@ static void set_gpio_leds(uint32_t activeLowPins)
 
 static void set_motor_pwm(uint8_t bluePercent, uint8_t greenPercent)
 {
-    uint16_t greenPeriod = (uint16_t)(FLEXPWM0->SM[kPWM_Module_1].VAL1 + 1U);
-    uint16_t greenPulse = (uint16_t)(((uint32_t)greenPeriod * greenPercent) / 100U);
+    uint16_t maxVal = FLEXPWM0->SM[kPWM_Module_1].VAL1;
+    uint32_t greenPeriod = (uint32_t)maxVal + 1U;
+    uint32_t rawPulse = (greenPeriod * greenPercent) / 100U;
+    uint16_t greenPulse = (rawPulse > maxVal) ? maxVal : (uint16_t)rawPulse;
 
     PWM_UpdatePwmDutycycle(FLEXPWM0, kPWM_Module_0, kPWM_PwmA,
                            kPWM_EdgeAligned, bluePercent);

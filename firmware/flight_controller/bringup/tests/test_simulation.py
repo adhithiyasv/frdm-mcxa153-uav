@@ -465,6 +465,61 @@ class FlightPhysicsTests(unittest.TestCase):
         self.assertEqual(len(state.to_dict()["motors"]), 4)
         self.assertTrue(all(math.isfinite(value) for value in state.physics.position_ned_m))
 
+    def test_default_motor_propeller_map_is_monotonic_without_steady_current_limit(self):
+        outputs = []
+        for command in range(100, 901, 100):
+            vehicle = VirtualQuadcopter()
+            self.assertTrue(vehicle.arm())
+            for _ in range(1000):
+                state = vehicle.step((command,) * 4)
+            motor = state.motors[0]
+            self.assertEqual(state.escs[0].status, ESCStatus.ARMED)
+            self.assertLess(motor.winding_current_a, vehicle.motors_model[0].config.max_current_a)
+            outputs.append((
+                motor.rpm,
+                state.thrusts_n[0],
+                state.propeller_torques_nm[0],
+            ))
+
+        for column in zip(*outputs):
+            self.assertTrue(all(right > left for left, right in zip(column, column[1:])))
+
+    def test_default_quad_x_rotor_layout_produces_each_axis_response(self):
+        cases = (
+            ((550, 450, 550, 450), 2),
+            ((450, 550, 450, 550), 2),
+            ((550, 450, 450, 550), 0),
+            ((450, 550, 550, 450), 0),
+            ((550, 550, 450, 450), 1),
+            ((450, 450, 550, 550), 1),
+        )
+        states = []
+        for commands, axis in cases:
+            vehicle = VirtualQuadcopter()
+            self.assertTrue(vehicle.arm())
+            for _ in range(1000):
+                state = vehicle.step(commands)
+            rate = state.physics.angular_rate_frd_rad_s[axis]
+            attitude = state.physics.roll_pitch_yaw_rad[axis]
+            states.append((commands, rate, attitude, state))
+
+        for axis, positive, negative in (
+            (2, states[0], states[1]),
+            (0, states[2], states[3]),
+            (1, states[4], states[5]),
+        ):
+            self.assertGreater(positive[1], 0.0)
+            self.assertLess(negative[1], 0.0)
+            self.assertNotEqual(positive[2], 0.0)
+            self.assertNotEqual(negative[2], 0.0)
+            if axis == 2:
+                self.assertGreater(positive[2], 0.0)
+                self.assertLess(negative[2], 0.0)
+            self.assertNotEqual(
+                tuple(motor.speed_rad_s for motor in positive[3].motors),
+                tuple(motor.speed_rad_s for motor in negative[3].motors),
+            )
+
     def test_vehicle_estop_cannot_be_armed_before_reset(self):
         vehicle = VirtualQuadcopter()
         vehicle.emergency_stop()

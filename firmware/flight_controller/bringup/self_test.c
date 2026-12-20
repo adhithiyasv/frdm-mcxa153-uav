@@ -515,15 +515,15 @@ static bool hil_control_test(void)
         s_hilFailureStage = "hil_reset_must_reject_at_150ms";
         return false;
     }
-    s_hilFailureStage = "hil_arm_150ms";
+    s_hilFailureStage = "hil_arm_estop_latched";
     packet.sequence = 4U;
     packet.payload[0] = HIL_COMMAND_ARM;
     if (FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 1272000U,
                                            1000U, &errorCode) ||
         (errorCode == NULL) ||
+        (strcmp(errorCode, "estop_latched") != 0) ||
         FLIGHT_CONTROLLER_IsArmed(&controller))
     {
-        s_hilFailureStage = "hil_arm_must_reject_at_150ms";
         return false;
     }
     s_hilFailureStage = "hil_reset";
@@ -536,9 +536,83 @@ static bool hil_control_test(void)
         return false;
     }
 
+    s_hilFailureStage = "hil_timeout_rearm_sensor";
+    packet.type = HIL_PACKET_VIRTUAL_IMU;
+    packet.sequence = 112U;
+    packet.timestamp_ms = 1130U;
+    packet.payload_length = 28U;
+    hil_store_i32(&packet.payload[0], 0);
+    hil_store_i32(&packet.payload[4], -1702);
+    hil_store_i32(&packet.payload[8], -9658);
+    hil_store_i32(&packet.payload[12], 0);
+    hil_store_i32(&packet.payload[16], 0);
+    hil_store_i32(&packet.payload[20], 0);
+    hil_store_i32(&packet.payload[24], 101321);
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 1130000U,
+                                            1000U, &errorCode))
+    {
+        return false;
+    }
+    packet.type = HIL_PACKET_PILOT_SETPOINT;
+    packet.sequence = 4U;
+    packet.timestamp_ms = 1130U;
+    packet.payload_length = 9U;
+    hil_store_u16(&packet.payload[0], 0U);
+    hil_store_u16(&packet.payload[2], 0U);
+    hil_store_u16(&packet.payload[4], 0U);
+    hil_store_u16(&packet.payload[6], 0U);
+    packet.payload[8] = 0U;
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 1130001U,
+                                            1000U, &errorCode))
+    {
+        return false;
+    }
+    packet.type = HIL_PACKET_COMMAND;
+    packet.sequence = 6U;
+    packet.timestamp_ms = 1130U;
+    packet.payload_length = 1U;
+    packet.payload[0] = HIL_COMMAND_ARM;
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 1130002U,
+            1000U, &errorCode) || !FLIGHT_CONTROLLER_IsArmed(&controller))
+    {
+        return false;
+    }
+    (void)memset(&packet, 0, sizeof(packet));
+    packet.type = HIL_PACKET_PILOT_SETPOINT;
+    packet.sequence = 5U;
+    packet.timestamp_ms = 1131U;
+    packet.payload_length = 9U;
+    hil_store_u16(&packet.payload[6], 500U);
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 1130003U,
+                                            1000U, &errorCode))
+    {
+        return false;
+    }
+    (void)memset(&packet, 0, sizeof(packet));
+    packet.type = HIL_PACKET_VIRTUAL_IMU;
+    packet.sequence = 113U;
+    packet.timestamp_ms = 1140U;
+    packet.payload_length = 28U;
+    hil_store_i32(&packet.payload[0], 0);
+    hil_store_i32(&packet.payload[4], 0);
+    hil_store_i32(&packet.payload[8], -9807);
+    hil_store_i32(&packet.payload[12], 0);
+    hil_store_i32(&packet.payload[16], 0);
+    hil_store_i32(&packet.payload[20], 0);
+    hil_store_i32(&packet.payload[24], 101325);
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 1140000U,
+            1000U, &errorCode) || !FLIGHT_CONTROLLER_IsArmed(&controller) ||
+        (controller.motors.m1 == 0U && controller.motors.m2 == 0U &&
+         controller.motors.m3 == 0U && controller.motors.m4 == 0U))
+    {
+        s_hilFailureStage = "hil_timeout_armed_nonzero_entry";
+        return false;
+    }
+
     s_hilFailureStage = "hil_timeout";
-    FLIGHT_CONTROLLER_Tick(&controller, 1400000U, 1000U);
+    FLIGHT_CONTROLLER_Tick(&controller, 1291001U, 1000U);
     return !FLIGHT_CONTROLLER_IsArmed(&controller) &&
+           (controller.signalStatus == FLIGHT_SIGNAL_STALE) &&
            (controller.motors.m1 == 0U) && (controller.motors.m2 == 0U) &&
            (controller.motors.m3 == 0U) && (controller.motors.m4 == 0U);
 }
@@ -743,10 +817,429 @@ static bool hil_low_specific_force_test(void)
            (controller.hilFailsafeCount == 0U);
 }
 
+static bool hil_firmware_regression_test(void)
+{
+    const char *errorCode = NULL;
+    uint32_t index;
+    float barometerReference;
+    imu_processor_t wrapProcessor;
+    protocol_message_t sample;
+    attitude_t wrappedAttitude;
+    pid_controller_t derivativePid;
+    pid_controller_t pOnlyPid;
+    mixer_input_t mixerInput;
+    motor_outputs_t motors;
+    char signedFloatLine[] = "IMU,1,1, -1,0,9.80665,0,0,0";
+    char hexFloatLine[] = "IMU,1,1,0x1p0,0,9.80665,0,0,0";
+    protocol_message_t parsedMessage;
+
+    s_hilFailureStage = "hil_regression_sync";
+    hil_test_reset();
+    packet.type = HIL_PACKET_SYNC;
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 0U, 1000U,
+                                            &errorCode))
+    {
+        return false;
+    }
+
+    s_hilFailureStage = "hil_regression_calibration";
+    packet.type = HIL_PACKET_VIRTUAL_IMU;
+    packet.payload_length = 28U;
+    hil_store_i32(&packet.payload[0], 0);
+    hil_store_i32(&packet.payload[4], 0);
+    hil_store_i32(&packet.payload[8], -9807);
+    hil_store_i32(&packet.payload[12], 0);
+    hil_store_i32(&packet.payload[16], 0);
+    hil_store_i32(&packet.payload[20], 0);
+    hil_store_i32(&packet.payload[24], 101325);
+    for (index = 0U; index < 10U; index++)
+    {
+        packet.sequence = (uint16_t)index;
+        packet.timestamp_ms = (index + 1U) * 10U;
+        if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet,
+                (index + 1U) * 10000U, 1000U, &errorCode))
+        {
+            return false;
+        }
+    }
+
+    s_hilFailureStage = "hil_arm_sensor_freshness_gate";
+    packet.type = HIL_PACKET_PILOT_SETPOINT;
+    packet.sequence = 0U;
+    packet.timestamp_ms = 100U;
+    packet.payload_length = 9U;
+    hil_store_u16(&packet.payload[6], 0U);
+    packet.payload[8] = 0U;
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 100001U,
+                                            1000U, &errorCode))
+    {
+        return false;
+    }
+    packet.type = HIL_PACKET_COMMAND;
+    packet.sequence = 0U;
+    packet.timestamp_ms = 251U;
+    packet.payload_length = 1U;
+    packet.payload[0] = HIL_COMMAND_ARM;
+    if (FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 251001U,
+            1000U, &errorCode) || (errorCode == NULL) ||
+        (strcmp(errorCode, "sensor_stale") != 0) ||
+        FLIGHT_CONTROLLER_IsArmed(&controller))
+    {
+        return false;
+    }
+
+    s_hilFailureStage = "hil_disarmed_pid_reset";
+    (void)memset(&packet, 0, sizeof(packet));
+    packet.type = HIL_PACKET_VIRTUAL_IMU;
+    packet.payload_length = 28U;
+    hil_store_i32(&packet.payload[0], 0);
+    hil_store_i32(&packet.payload[4], -3420);
+    hil_store_i32(&packet.payload[8], -9208);
+    hil_store_i32(&packet.payload[12], 0);
+    hil_store_i32(&packet.payload[16], 0);
+    hil_store_i32(&packet.payload[20], 0);
+    hil_store_i32(&packet.payload[24], 101325);
+    for (index = 0U; index < 200U; index++)
+    {
+        packet.sequence = (uint16_t)(10U + index);
+        packet.timestamp_ms = 110U + index * 10U;
+        if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet,
+                260000U + index * 10000U, 1000U, &errorCode))
+        {
+            return false;
+        }
+    }
+    if ((controller.attitudePid[0].integral != 0.0f) ||
+        (controller.attitudePid[1].integral != 0.0f) ||
+        (controller.ratePid[0].integral != 0.0f) ||
+        (controller.ratePid[1].integral != 0.0f) ||
+        (controller.ratePid[2].integral != 0.0f) ||
+        (controller.motors.m1 != 0U) || (controller.motors.m2 != 0U) ||
+        (controller.motors.m3 != 0U) || (controller.motors.m4 != 0U))
+    {
+        return false;
+    }
+
+    s_hilFailureStage = "ascii_rejected_in_hil_mode";
+    memset(&parsedMessage, 0, sizeof(parsedMessage));
+    parsedMessage.type = PROTOCOL_MESSAGE_COMMAND;
+    parsedMessage.command = PROTOCOL_COMMAND_ARM;
+    if (FLIGHT_CONTROLLER_HandleMessage(&controller, &parsedMessage,
+            2250000U, &errorCode) || (errorCode == NULL) ||
+        (strcmp(errorCode, "hil_mode_active") != 0))
+    {
+        return false;
+    }
+
+    s_hilFailureStage = "hil_arm_resets_pid_and_signal";
+    packet.type = HIL_PACKET_PILOT_SETPOINT;
+    packet.sequence = 1U;
+    packet.timestamp_ms = 2101U;
+    packet.payload_length = 9U;
+    hil_store_u16(&packet.payload[0],
+        (uint16_t)(int16_t)lroundf(controller.attitude.roll_deg * 100.0f));
+    hil_store_u16(&packet.payload[2], 0U);
+    hil_store_u16(&packet.payload[4], 0U);
+    hil_store_u16(&packet.payload[6], 50U);
+    packet.payload[8] = 0U;
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 2250001U,
+                                            1000U, &errorCode))
+    {
+        return false;
+    }
+    packet.type = HIL_PACKET_COMMAND;
+    packet.sequence = 0U;
+    packet.timestamp_ms = 2101U;
+    packet.payload_length = 1U;
+    packet.payload[0] = HIL_COMMAND_ARM;
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 2250002U,
+            1000U, &errorCode) || !FLIGHT_CONTROLLER_IsArmed(&controller) ||
+        (controller.signalStatus != FLIGHT_SIGNAL_OK) ||
+        (controller.attitudePid[0].integral != 0.0f) ||
+        (controller.attitudePid[1].integral != 0.0f) ||
+        (controller.ratePid[0].integral != 0.0f) ||
+        (controller.ratePid[1].integral != 0.0f) ||
+        (controller.ratePid[2].integral != 0.0f))
+    {
+        return false;
+    }
+    (void)memset(&packet, 0, sizeof(packet));
+    packet.type = HIL_PACKET_VIRTUAL_IMU;
+    packet.sequence = 210U;
+    packet.timestamp_ms = 2110U;
+    packet.payload_length = 28U;
+    hil_store_i32(&packet.payload[0], 0);
+    hil_store_i32(&packet.payload[4], -3420);
+    hil_store_i32(&packet.payload[8], -9208);
+    hil_store_i32(&packet.payload[12], 0);
+    hil_store_i32(&packet.payload[16], 0);
+    hil_store_i32(&packet.payload[20], 0);
+    hil_store_i32(&packet.payload[24], 101325);
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 2260000U,
+            1000U, &errorCode) ||
+        (controller.motors.m1 != controller.motors.m2) ||
+        (controller.motors.m1 != controller.motors.m3) ||
+        (controller.motors.m1 != controller.motors.m4) ||
+        (controller.motors.m1 == 0U))
+    {
+        return false;
+    }
+
+    s_hilFailureStage = "hil_unknown_packet_type";
+    packet.type = 0x7FU;
+    packet.payload_length = 0U;
+    if (FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 2260001U,
+            1000U, &errorCode) || (errorCode == NULL) ||
+        (strcmp(errorCode, "hil_type") != 0))
+    {
+        return false;
+    }
+
+    s_hilFailureStage = "hil_gyro_range";
+    packet.type = HIL_PACKET_VIRTUAL_IMU;
+    packet.sequence = 211U;
+    packet.timestamp_ms = 2120U;
+    packet.payload_length = 28U;
+    hil_store_i32(&packet.payload[12], 3600000);
+    if (FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 2260002U,
+            1000U, &errorCode) || (errorCode == NULL) ||
+        (strcmp(errorCode, "sensor_range") != 0))
+    {
+        return false;
+    }
+
+    s_hilFailureStage = "hil_invalid_sample_does_not_change_barometer";
+    barometerReference = controller.barometerReferencePa;
+    packet.sequence = 212U;
+    packet.timestamp_ms = 2130U;
+    hil_store_i32(&packet.payload[0], -41000);
+    hil_store_i32(&packet.payload[12], 0);
+    if (FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 2260003U,
+            1000U, &errorCode) || (errorCode == NULL) ||
+        (strcmp(errorCode, "sensor_invalid") != 0) ||
+        !near(controller.barometerReferencePa, barometerReference, 0.001f) ||
+        (controller.lastTimestampMs != 2130U))
+    {
+        return false;
+    }
+
+    s_hilFailureStage = "hil_backward_timestamp_preserves_state";
+    packet.sequence = 213U;
+    packet.timestamp_ms = 2129U;
+    hil_store_i32(&packet.payload[0], 0);
+    hil_store_i32(&packet.payload[24], 90000);
+    if (FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 2260004U,
+            1000U, &errorCode) || (errorCode == NULL) ||
+        (strcmp(errorCode, "sensor_timestamp") != 0) ||
+        (controller.lastTimestampMs != 2130U) ||
+        !near(controller.barometerReferencePa, barometerReference, 0.001f))
+    {
+        return false;
+    }
+
+    s_hilFailureStage = "hil_disarmed_pilot_expiry_wrap";
+    controller.dataValid = true;
+    controller.lastReceiveCycles = 0xFFFFF000U;
+    controller.pilotValid = true;
+    controller.haveHilPilotSequence = true;
+    controller.lastHilPilotCycles = 0xFFFFF000U;
+    FLIGHT_CONTROLLER_Tick(&controller, 0x00002000U, 40U);
+    if (controller.pilotValid)
+    {
+        return false;
+    }
+    controller.dataValid = true;
+    controller.lastReceiveCycles = 0x00002000U;
+    packet.type = HIL_PACKET_COMMAND;
+    packet.sequence = 1U;
+    packet.payload_length = 1U;
+    packet.payload[0] = HIL_COMMAND_ARM;
+    if (FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 0x00002000U,
+            40U, &errorCode) || (errorCode == NULL) ||
+        (strcmp(errorCode, "sensor_stale") != 0) ||
+        FLIGHT_CONTROLLER_IsArmed(&controller))
+    {
+        return false;
+    }
+
+    s_hilFailureStage = "estop_reason_preserved_on_timeout";
+    FAILSAFE_Disarm(&controller.failsafe, FAILSAFE_EMERGENCY_STOP, true);
+    controller.dataValid = true;
+    controller.lastReceiveCycles = 0U;
+    FLIGHT_CONTROLLER_Tick(&controller, 200000U, 1000U);
+    if (controller.failsafe.reason != FAILSAFE_EMERGENCY_STOP)
+    {
+        return false;
+    }
+
+    s_hilFailureStage = "imu_shortest_angle_blend";
+    IMU_ProcessorInit(&wrapProcessor, 0.5f);
+    wrapProcessor.calibrated = true;
+    wrapProcessor.attitude_initialized = true;
+    wrapProcessor.roll_deg = 179.5f;
+    wrapProcessor.neutral_roll_deg = -179.5f;
+    memset(&sample, 0, sizeof(sample));
+    sample.ay = -0.0856f;
+    sample.az = -9.8063f;
+    if (IMU_ProcessSample(&wrapProcessor, &sample, 0.01f) != IMU_UPDATE_READY)
+    {
+        return false;
+    }
+    IMU_GetAttitude(&wrapProcessor, &wrappedAttitude);
+    if ((fabsf(wrapProcessor.roll_deg) < 179.0f) ||
+        (fabsf(wrappedAttitude.roll_deg) > 2.0f))
+    {
+        return false;
+    }
+
+    s_hilFailureStage = "pid_setpoint_derivative_and_zero_ki";
+    PID_Init(&derivativePid, 0.0f, 0.0f, 1.0f, -10.0f, 10.0f);
+    if (!near(PID_Update(&derivativePid, 0.0f, 1.0f, 0.01f), 0.0f, 0.001f) ||
+        !near(PID_Update(&derivativePid, 10.0f, 1.0f, 0.01f), 0.0f, 0.001f))
+    {
+        return false;
+    }
+    PID_Init(&pOnlyPid, 1.0f, 0.0f, 0.0f, -10.0f, 10.0f);
+    for (index = 0U; index < 1000U; index++)
+    {
+        (void)PID_Update(&pOnlyPid, 10.0f, 0.0f, 0.01f);
+    }
+    if (pOnlyPid.integral != 0.0f)
+    {
+        return false;
+    }
+
+    s_hilFailureStage = "motor_high_throttle_desaturation";
+    mixerInput.throttle = 1.0f;
+    mixerInput.roll = 1.0f;
+    mixerInput.pitch = 0.0f;
+    mixerInput.yaw = 0.0f;
+    if (!MOTOR_MixQuadX(&mixerInput, true, &motors) ||
+        (motors.m1 != 1000U) || (motors.m2 != 500U) ||
+        (motors.m3 != 500U) || (motors.m4 != 1000U))
+    {
+        return false;
+    }
+
+    s_hilFailureStage = "protocol_reject_whitespace_float";
+    if (PROTOCOL_Parse(signedFloatLine, &parsedMessage, &errorCode))
+    {
+        return false;
+    }
+    s_hilFailureStage = "protocol_reject_hex_float";
+    if (PROTOCOL_Parse(hexFloatLine, &parsedMessage, &errorCode))
+    {
+        return false;
+    }
+    return true;
+}
+
+static bool hil_pilot_timeout_test(void)
+{
+    const char *errorCode = NULL;
+    uint32_t index;
+
+    s_hilFailureStage = "hil_pilot_timeout_sync";
+    hil_test_reset();
+    packet.type = HIL_PACKET_SYNC;
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 0U, 1000U,
+                                            &errorCode))
+    {
+        return false;
+    }
+    packet.type = HIL_PACKET_VIRTUAL_IMU;
+    packet.payload_length = 28U;
+    hil_store_i32(&packet.payload[0], 0);
+    hil_store_i32(&packet.payload[4], 0);
+    hil_store_i32(&packet.payload[8], -9807);
+    hil_store_i32(&packet.payload[12], 0);
+    hil_store_i32(&packet.payload[16], 0);
+    hil_store_i32(&packet.payload[20], 0);
+    hil_store_i32(&packet.payload[24], 101325);
+    for (index = 0U; index < 10U; index++)
+    {
+        packet.sequence = (uint16_t)index;
+        packet.timestamp_ms = (index + 1U) * 10U;
+        if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet,
+                (index + 1U) * 10000U, 1000U, &errorCode))
+        {
+            return false;
+        }
+    }
+
+    s_hilFailureStage = "hil_pilot_timeout_arm";
+    packet.type = HIL_PACKET_PILOT_SETPOINT;
+    packet.sequence = 0U;
+    packet.timestamp_ms = 100U;
+    packet.payload_length = 9U;
+    hil_store_u16(&packet.payload[6], 0U);
+    packet.payload[8] = 0U;
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 100001U,
+                                            1000U, &errorCode))
+    {
+        return false;
+    }
+    packet.type = HIL_PACKET_COMMAND;
+    packet.sequence = 0U;
+    packet.payload_length = 1U;
+    packet.payload[0] = HIL_COMMAND_ARM;
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 100002U,
+            1000U, &errorCode) || !FLIGHT_CONTROLLER_IsArmed(&controller))
+    {
+        return false;
+    }
+    packet.type = HIL_PACKET_PILOT_SETPOINT;
+    packet.sequence = 1U;
+    packet.timestamp_ms = 101U;
+    packet.payload_length = 9U;
+    hil_store_u16(&packet.payload[6], 500U);
+    if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet, 100003U,
+                                            1000U, &errorCode))
+    {
+        return false;
+    }
+
+    s_hilFailureStage = "hil_pilot_timeout_sensor_refresh";
+    (void)memset(&packet, 0, sizeof(packet));
+    packet.type = HIL_PACKET_VIRTUAL_IMU;
+    packet.payload_length = 28U;
+    hil_store_i32(&packet.payload[0], 0);
+    hil_store_i32(&packet.payload[4], 0);
+    hil_store_i32(&packet.payload[8], -9807);
+    hil_store_i32(&packet.payload[12], 0);
+    hil_store_i32(&packet.payload[16], 0);
+    hil_store_i32(&packet.payload[20], 0);
+    hil_store_i32(&packet.payload[24], 101325);
+    for (index = 0U; index < 3U; index++)
+    {
+        packet.sequence = (uint16_t)(10U + index);
+        packet.timestamp_ms = 110U + (index + 1U) * 100U;
+        if (!FLIGHT_CONTROLLER_HandleHilPacket(&controller, &packet,
+                110000U + (index + 1U) * 100000U, 1000U, &errorCode))
+        {
+            return false;
+        }
+    }
+    if (!FLIGHT_CONTROLLER_IsArmed(&controller) ||
+        (controller.motors.m1 == 0U && controller.motors.m2 == 0U &&
+         controller.motors.m3 == 0U && controller.motors.m4 == 0U))
+    {
+        return false;
+    }
+
+    s_hilFailureStage = "hil_pilot_timeout_disarms";
+    FLIGHT_CONTROLLER_Tick(&controller, 410001U, 1000U);
+    return !FLIGHT_CONTROLLER_IsArmed(&controller) &&
+           !controller.pilotValid &&
+           (controller.motors.m1 == 0U) && (controller.motors.m2 == 0U) &&
+           (controller.motors.m3 == 0U) && (controller.motors.m4 == 0U);
+}
+
 bool SELF_TEST_Run(void)
 {
     char validLine[] = "IMU,7,1000,0,0,9.80665,0,0,0";
     char invalidLine[] = "IMU,7,1000,nan,0,9.80665,0,0,0";
+    char signedSequenceLine[] = "IMU, -1,1000,0,0,9.80665,0,0,0";
     char configLine[] = "CONFIG,3,1,25,0.5";
     char commandLine[] = "COMMAND,THROTTLE,0.5";
     char syncLine[] = "COMMAND,SYNC";
@@ -765,6 +1258,7 @@ bool SELF_TEST_Run(void)
     uint32_t hilFrameLength;
 
     s_failureReason = "self_test";
+    s_failureReason = "protocol_valid_imu";
     if (!PROTOCOL_Parse(validLine, &message, &errorCode) ||
         (message.type != PROTOCOL_MESSAGE_IMU) ||
         (message.sequence != 7U) || !near(message.az, 9.80665f, 0.0001f))
@@ -772,22 +1266,31 @@ bool SELF_TEST_Run(void)
         return false;
     }
 
+    s_failureReason = "protocol_reject_nonfinite_imu";
     if (PROTOCOL_Parse(invalidLine, &message, &errorCode))
     {
         return false;
     }
+    s_failureReason = "protocol_reject_signed_sequence";
+    if (PROTOCOL_Parse(signedSequenceLine, &message, &errorCode))
+    {
+        return false;
+    }
+    s_failureReason = "protocol_config";
     if (!PROTOCOL_Parse(configLine, &message, &errorCode) ||
         (message.type != PROTOCOL_MESSAGE_CONFIG) ||
         !near(message.max_angle_deg, 25.0f, 0.0001f))
     {
         return false;
     }
+    s_failureReason = "protocol_throttle_command";
     if (!PROTOCOL_Parse(commandLine, &message, &errorCode) ||
         (message.command != PROTOCOL_COMMAND_SET_THROTTLE) ||
         !near(message.value, 0.5f, 0.0001f))
     {
         return false;
     }
+    s_failureReason = "protocol_sync_command";
     if (!PROTOCOL_Parse(syncLine, &message, &errorCode) ||
         (message.command != PROTOCOL_COMMAND_SYNC))
     {
@@ -835,7 +1338,18 @@ bool SELF_TEST_Run(void)
         s_failureReason = s_hilFailureStage;
         return false;
     }
+    if (!hil_firmware_regression_test())
+    {
+        s_failureReason = s_hilFailureStage;
+        return false;
+    }
+    if (!hil_pilot_timeout_test())
+    {
+        s_failureReason = s_hilFailureStage;
+        return false;
+    }
 
+    s_failureReason = "motor_disarmed_zero";
     if (!MOTOR_MixQuadX(NULL, false, &motors) ||
         (motors.m1 != 0U) || (motors.m2 != 0U) ||
         (motors.m3 != 0U) || (motors.m4 != 0U))
@@ -847,6 +1361,7 @@ bool SELF_TEST_Run(void)
     mixerInput.roll = 0.0f;
     mixerInput.pitch = 0.0f;
     mixerInput.yaw = 0.0f;
+    s_failureReason = "motor_collective";
     if (!MOTOR_MixQuadX(&mixerInput, true, &motors) ||
         (motors.m1 != 500U) || (motors.m2 != 500U) ||
         (motors.m3 != 500U) || (motors.m4 != 500U))
@@ -855,6 +1370,7 @@ bool SELF_TEST_Run(void)
     }
 
     mixerInput.roll = 1.0f;
+    s_failureReason = "motor_roll_mix";
     if (!MOTOR_MixQuadX(&mixerInput, true, &motors) ||
         (motors.m1 != 750U) || (motors.m2 != 250U) ||
         (motors.m3 != 250U) || (motors.m4 != 750U))
@@ -864,6 +1380,7 @@ bool SELF_TEST_Run(void)
 
     mixerInput.roll = 0.0f;
     mixerInput.pitch = 1.0f;
+    s_failureReason = "motor_pitch_mix";
     if (!MOTOR_MixQuadX(&mixerInput, true, &motors) ||
         (motors.m1 != 750U) || (motors.m2 != 750U) ||
         (motors.m3 != 250U) || (motors.m4 != 250U))
@@ -874,6 +1391,7 @@ bool SELF_TEST_Run(void)
     mixerInput.pitch = 0.0f;
     mixerInput.throttle = 0.5f;
     mixerInput.yaw = 1.0f;
+    s_failureReason = "motor_yaw_mix";
     if (!MOTOR_MixQuadX(&mixerInput, true, &motors) ||
         (motors.m1 != 750U) || (motors.m2 != 250U) ||
         (motors.m3 != 750U) || (motors.m4 != 250U))
@@ -884,14 +1402,16 @@ bool SELF_TEST_Run(void)
     mixerInput.yaw = 0.0f;
     mixerInput.throttle = 1.0f;
     mixerInput.roll = 1.0f;
+    s_failureReason = "motor_high_throttle_desaturation";
     if (!MOTOR_MixQuadX(&mixerInput, true, &motors) ||
-        (motors.m1 != 1000U) || (motors.m2 != 750U) ||
-        (motors.m3 != 750U) || (motors.m4 != 1000U))
+        (motors.m1 != 1000U) || (motors.m2 != 500U) ||
+        (motors.m3 != 500U) || (motors.m4 != 1000U))
     {
         return false;
     }
 
     mixerInput.roll = 1.1f;
+    s_failureReason = "motor_reject_out_of_range";
     if (MOTOR_MixQuadX(&mixerInput, true, &motors) ||
         (motors.m1 != 0U) || (motors.m2 != 0U) ||
         (motors.m3 != 0U) || (motors.m4 != 0U))
@@ -899,6 +1419,7 @@ bool SELF_TEST_Run(void)
         return false;
     }
 
+    s_failureReason = "pid_output_limits";
     PID_Init(&pid, 1.0f, 0.0f, 0.0f, -10.0f, 10.0f);
     if (!near(PID_Update(&pid, 20.0f, 0.0f, 0.01f), 10.0f, 0.001f) ||
         !near(PID_Update(&pid, -20.0f, 0.0f, 0.01f), -10.0f, 0.001f))
@@ -906,6 +1427,7 @@ bool SELF_TEST_Run(void)
         return false;
     }
 
+    s_failureReason = "failsafe_arm_gates";
     FAILSAFE_Init(&failsafe);
     if (FAILSAFE_TryArm(&failsafe, false, true) ||
         FAILSAFE_TryArm(&failsafe, true, false) ||
@@ -919,6 +1441,7 @@ bool SELF_TEST_Run(void)
         return false;
     }
 
+    s_failureReason = "ascii_arm_requires_calibration";
     FLIGHT_CONTROLLER_Init(&controller);
     memset(&message, 0, sizeof(message));
     message.type = PROTOCOL_MESSAGE_COMMAND;
@@ -929,11 +1452,13 @@ bool SELF_TEST_Run(void)
     {
         return false;
     }
+    s_failureReason = "ascii_estop_command";
     message.command = PROTOCOL_COMMAND_ESTOP;
     if (!FLIGHT_CONTROLLER_HandleMessage(&controller, &message, 0U, &errorCode))
     {
         return false;
     }
+    s_failureReason = "ascii_arm_blocked_by_estop";
     message.command = PROTOCOL_COMMAND_ARM;
     if (FLIGHT_CONTROLLER_HandleMessage(&controller, &message, 0U, &errorCode) ||
         (errorCode == NULL) || (strcmp(errorCode, "estop_latched") != 0))
@@ -941,6 +1466,7 @@ bool SELF_TEST_Run(void)
         return false;
     }
 
+    s_failureReason = "imu_calibration";
     IMU_ProcessorInit(&imu, 0.5f);
     memset(&message, 0, sizeof(message));
     message.ax = 0.0f;
@@ -969,6 +1495,7 @@ bool SELF_TEST_Run(void)
     {
         return false;
     }
+    s_failureReason = "pilot_mapper_signs";
     IMU_GetAttitude(&imu, &attitude);
     PILOT_MAPPER_Init(&mapper);
     PILOT_MAPPER_Recenter(&mapper, &attitude);

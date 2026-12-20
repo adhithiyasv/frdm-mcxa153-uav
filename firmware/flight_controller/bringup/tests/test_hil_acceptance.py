@@ -347,27 +347,28 @@ class HILAcceptanceHelperTests(unittest.TestCase):
         link.send(encode_command(1, 201, CMD_ARM))
         self.assertEqual(len(mcu.responses), 1)
 
-        frame, _, _ = link.exchange(
-            encode_virtual_imu(
-                10, 202,
-                VirtualImuMeasurement(
-                    (0.0, 0.0, -9.80665), (0.0, 0.0, 0.0), 101325.0,
+        for sample in range(10, 20):
+            frame, _, _ = link.exchange(
+                encode_virtual_imu(
+                    sample, 192 + sample,
+                    VirtualImuMeasurement(
+                        (0.0, 0.0, -9.80665), (0.0, 0.0, 0.0), 101325.0,
+                    ),
                 ),
-            ),
-            10,
-            202,
-        )
+                sample,
+                192 + sample,
+            )
         self.assertFalse(decode_motor(frame).armed)
-        link.send(encode_command(2, 203, CMD_ARM))
-        self.assertEqual(len(mcu.responses), 2)
+        link.send(encode_command(2, 212, CMD_ARM))
+        self.assertEqual(len(mcu.responses), 11)
 
         link.send(encode_pilot(
-            1, 204, PilotSetpoint(0.0, 0.0, 0.0, 0.05),
+            1, 213, PilotSetpoint(0.0, 0.0, 0.0, 0.05),
         ))
-        frame, _, _ = link.exchange(encode_command(3, 205, CMD_ARM), 3, 205)
+        frame, _, _ = link.exchange(encode_command(3, 214, CMD_ARM), 3, 214)
 
         self.assertTrue(decode_motor(frame).armed)
-        self.assertEqual(decode_motor(frame).commands, (100, 100, 100, 100))
+        self.assertEqual(decode_motor(frame).commands, (50, 50, 50, 50))
 
     def test_sync_zeroes_preexisting_nonzero_motor_commands(self):
         mcu = MockMcuSerial()
@@ -375,24 +376,25 @@ class HILAcceptanceHelperTests(unittest.TestCase):
         link.send(encode_pilot(
             1, 204, PilotSetpoint(0.0, 0.0, 0.0, 0.05),
         ))
-        frame, _, _ = link.exchange(
-            encode_virtual_imu(
-                10,
-                205,
-                VirtualImuMeasurement(
-                    (0.0, 0.0, -9.80665), (0.0, 0.0, 0.0), 101325.0,
+        for sample in range(10, 20):
+            frame, _, _ = link.exchange(
+                encode_virtual_imu(
+                    sample,
+                    195 + sample,
+                    VirtualImuMeasurement(
+                        (0.0, 0.0, -9.80665), (0.0, 0.0, 0.0), 101325.0,
+                    ),
                 ),
-            ),
-            10,
-            205,
-        )
+                sample,
+                195 + sample,
+            )
         self.assertFalse(decode_motor(frame).armed)
-        frame, _, _ = link.exchange(encode_command(3, 206, CMD_ARM), 3, 206)
+        frame, _, _ = link.exchange(encode_command(3, 215, CMD_ARM), 3, 215)
         armed = decode_motor(frame)
         self.assertTrue(armed.armed)
         self.assertTrue(any(command > 0 for command in armed.commands))
 
-        frame, _, _ = link.exchange(encode_sync(4, 207), 4, 207)
+        frame, _, _ = link.exchange(encode_sync(4, 216), 4, 216)
         synced = decode_motor(frame)
         self.assertFalse(synced.armed)
         self.assertEqual(synced.commands, (0, 0, 0, 0))

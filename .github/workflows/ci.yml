@@ -22,3 +22,14 @@ jobs:
         run: python -m unittest discover -s tests -q
       - name: Check documentation links
         run: python scripts/check_docs.py
+
+  native-c-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run firmware self-tests with address and undefined behavior sanitizers
+        working-directory: firmware/flight_controller/bringup
+        run: python tests/native/run_native_c_tests.py

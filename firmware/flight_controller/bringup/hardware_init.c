@@ -1,8 +1,6 @@
 #include "pin_mux.h"
-#include "peripherals.h"
 #include "fsl_clock.h"
 #include "fsl_reset.h"
-#include "fsl_gpio.h"
 #include "board.h"
 #include "app.h"
 #include "system_time.h"
@@ -24,22 +22,7 @@ void BOARD_InitHardware(void)
 
     /* Initialize board pins and peripherals */
     BOARD_InitBootPins();
-
-    /* Configure RGB LED GPIO pins */
-    gpio_pin_config_t config = {
-        .pinDirection = kGPIO_DigitalOutput,
-        .outputLogic = 1U
-    };
-
-    GPIO_PinInit(GPIO3, 12U, &config);
-    GPIO_PinInit(GPIO3, 13U, &config);
-    GPIO_PinInit(GPIO3, 0U, &config);
-
-    /* Turn all RGB LEDs OFF */
-    GPIO_PortSet(GPIO3,
-        (1UL << 12U) |
-        (1UL << 13U) |
-        (1UL << 0U));
+    BOARD_InitRGBPins();
 
     SYSTEM_TIME_Init();
 }

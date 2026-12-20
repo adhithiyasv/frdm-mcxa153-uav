@@ -10,6 +10,7 @@ typedef struct
     float kd;
     float integral;
     float previousError;
+    float previousMeasurement;
     float outputMinimum;
     float outputMaximum;
     bool initialized;

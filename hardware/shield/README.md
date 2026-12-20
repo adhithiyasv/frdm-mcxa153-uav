@@ -55,11 +55,11 @@ Warnings remain separate from errors. No board assembly, rail measurement, senso
 
 ## Verified firmware scope
 
-The verified `v0.1.0` scope combines a Rev A KiCad ERC/DRC pass with virtual 6-DoF HIL control on real MCXA153 silicon. The MCU supports up to 96 MHz; this image boots on `BOARD_BootClockFRO12M()` at the on-chip 12 MHz oscillator, and the canonical COM5 capture estimates 12.061 MHz.
+The historical `v0.1.0` evidence combines a Rev A KiCad ERC/DRC pass with virtual 6-DoF HIL control on real MCXA153 silicon. It does not validate the current worktree. The MCU supports up to 96 MHz; this image boots on `BOARD_BootClockFRO12M()` at the on-chip 12 MHz oscillator, and the canonical COM5 capture estimates 12.061 MHz.
 
 The ELF has `m_text` **67,456/130,560 B** Flash, `m_data` **7,832/24,576 B** RAM, and a **`0x1000`** linker stack. ELF SHA-256: `76F59CAD7A56617457567456D9BFBDAFC28A8CCD05751D5A4AC380FF7D41F513`.
 
-The Python suite passes **91/91**. Canonical COM5 acceptance passes **13/13** stages over **490** samples, including the MCU-enforced <=5% throttle arm gate, SYNC motor zeroing, and truncated-frame recovery.
+The historical Python suite passed **91/91**. Canonical COM5 acceptance passed **13/13** stages over **490** samples, including the MCU-enforced <=5% throttle arm gate, SYNC motor zeroing, and truncated-frame recovery.
 
 Timing is scoped to HIL: `update_hil_motors()` takes **889.016 us mean / 996.0 us max**, while the UART-paced period is **15.114 ms mean / 24.486 ms max** with **337/478** periods above 15 ms. Clock-sync uncertainty is **+/-3.824 ms**.
 

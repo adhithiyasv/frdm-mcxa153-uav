@@ -13,7 +13,7 @@ def _require_finite(values: tuple[float, ...], name: str) -> None:
 class BatteryConfig:
     cells: int = 4
     capacity_ah: float = 1.5
-    internal_resistance_ohm: float = 0.045
+    internal_resistance_ohm: float = 0.03
     min_cell_voltage: float = 3.3
     nominal_cell_voltage: float = 3.7
     full_cell_voltage: float = 4.2
@@ -84,12 +84,12 @@ class MotorConfig:
 
 @dataclass(frozen=True)
 class PropellerConfig:
-    diameter_m: float = 0.254
-    pitch_m: float = 0.1143
+    diameter_m: float = 0.127
+    pitch_m: float = 0.05715
     blade_count: int = 2
     thrust_coefficient: float = 0.105
-    torque_coefficient: float = 0.0065
-    rotational_inertia_kg_m2: float = 2.0e-6
+    torque_coefficient: float = 0.002
+    rotational_inertia_kg_m2: float = 1.25e-7
     spin_direction: int = -1
 
     def __post_init__(self) -> None:

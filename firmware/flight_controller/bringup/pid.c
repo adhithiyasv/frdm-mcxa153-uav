@@ -38,6 +38,8 @@ float PID_Update(pid_controller_t *pid, float setpoint, float measurement, float
     float error;
     float derivative;
     float candidateIntegral;
+    float integralMinimum;
+    float integralMaximum;
     float rawOutput;
     float output;
 
@@ -49,8 +51,29 @@ float PID_Update(pid_controller_t *pid, float setpoint, float measurement, float
     }
 
     error = setpoint - measurement;
-    derivative = pid->initialized ? (error - pid->previousError) / dtSeconds : 0.0f;
-    candidateIntegral = pid->integral + (error * dtSeconds);
+    if (!isfinite(error))
+    {
+        return 0.0f;
+    }
+    derivative = pid->initialized ?
+        -(measurement - pid->previousMeasurement) / dtSeconds : 0.0f;
+    candidateIntegral = pid->integral;
+    if (pid->ki != 0.0f)
+    {
+        candidateIntegral += error * dtSeconds;
+        if (pid->ki > 0.0f)
+        {
+            integralMinimum = pid->outputMinimum / pid->ki;
+            integralMaximum = pid->outputMaximum / pid->ki;
+        }
+        else
+        {
+            integralMinimum = pid->outputMaximum / pid->ki;
+            integralMaximum = pid->outputMinimum / pid->ki;
+        }
+        candidateIntegral = clamp(candidateIntegral, integralMinimum,
+                                  integralMaximum);
+    }
     rawOutput = (pid->kp * error) + (pid->ki * candidateIntegral) + (pid->kd * derivative);
     output = clamp(rawOutput, pid->outputMinimum, pid->outputMaximum);
 
@@ -58,10 +81,14 @@ float PID_Update(pid_controller_t *pid, float setpoint, float measurement, float
         ((rawOutput > output) && (error < 0.0f)) ||
         ((rawOutput < output) && (error > 0.0f)))
     {
-        pid->integral = candidateIntegral;
+        if (pid->ki != 0.0f)
+        {
+            pid->integral = candidateIntegral;
+        }
     }
 
     pid->previousError = error;
+    pid->previousMeasurement = measurement;
     pid->initialized = true;
     return output;
 }
@@ -72,6 +99,7 @@ void PID_Reset(pid_controller_t *pid)
     {
         pid->integral = 0.0f;
         pid->previousError = 0.0f;
+        pid->previousMeasurement = 0.0f;
         pid->initialized = false;
     }
 }

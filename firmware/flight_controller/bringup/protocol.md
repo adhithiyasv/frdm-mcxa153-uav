@@ -35,7 +35,7 @@ The CRC uses initial value `0xFFFF`, polynomial `0x1021`, MSB-first bit processi
 
 `COMMAND` uses `0` for DISARM, `1` for ARM, `2` for ESTOP, and `3` for RESET. Binary ARM requires calibration, fresh sensor and pilot data, pilot age no greater than 300 ms, sensor age no greater than 150 ms, and throttle no greater than 5%. The legacy newline-delimited `COMMAND,ARM` path does not enforce those two binary-HIL checks.
 
-`SYNC` resets the HIL session. It disarms, sets the reason to `NOT_ARMED`, clears sensor/pilot/command sequence history, clears sensor freshness and pressure-reference state, and responds with motor telemetry. It preserves IMU calibration and an existing ESTOP latch. The `FAILSAFE_LATCHED` flag is `0x10` in motor telemetry. A later binary RESET clears that latch only when calibration and fresh sensor/pilot data are present.
+`SYNC` resets the HIL session. It disarms, clears sensor/pilot/command sequence history, sensor freshness and pressure-reference state, and responds with motor telemetry. It preserves IMU calibration and an existing ESTOP latch; the reason remains `EMERGENCY_STOP` while latched and is `NOT_ARMED` otherwise. The `FAILSAFE_LATCHED` flag is `0x10` in motor telemetry. A later binary RESET clears that latch only when calibration and fresh sensor/pilot data are present.
 
 ## Motor telemetry payload
 
@@ -67,9 +67,9 @@ Sensor, pilot, and command streams use wrap-safe, strictly newer 16-bit sequence
 
 ## Dashboard transport
 
-`dashboard_server.py` serves the observer at `/` and the touch controller at `/controller`. WebSockets use `/ws`. A client claims pilot ownership with `pilot_claim`; only the owner may send `pilot_cmd`. Each command contains `type`, `sequence`, `client_timestamp_ms`, throttle, roll, pitch, yaw, arm, and estop. Throttle is 0-1, axes are -1-1, and arm/estop are booleans. The server replies with `pilot_ack` or `pilot_result` and publishes `pilot_status`.
+`dashboard_server.py` serves the observer at `/` and the touch controller at `/controller`. WebSockets accept only `/ws`; browser Origins must use HTTP on the dashboard port and match the request host (loopback aliases are allowed). Clients without an Origin header may still connect as non-browser clients. A client claims pilot ownership with `pilot_claim`; only the owner may send `pilot_cmd`. Each command contains `type`, `sequence`, `client_timestamp_ms`, throttle, roll, pitch, yaw, arm, and estop. Throttle is 0-1, axes are -1-1, and arm/estop are booleans. Safety events (invalid input, disconnect, and ESTOP) are prioritized over ordinary pilot updates. The server replies with `pilot_ack` or `pilot_result` and publishes `pilot_status`.
 
-`hil_bridge.py` maps normalized controls to binary pilot setpoints and sends them at 50 Hz. It expires a web command after 250 ms without an update. MCU telemetry is forwarded to WebSocket clients; virtual plant and link state are published separately.
+`hil_bridge.py` maps normalized controls to binary pilot setpoints and sends them at 50 Hz. It expires a web command after 250 ms without an update while keeping pilot ownership distinct from heartbeat freshness. CLI ARM and throttle do not generate pilot setpoints and are refused; use the dashboard pilot. MCU telemetry is forwarded to WebSocket clients; virtual plant and link state are published separately.
 
 ## Legacy text compatibility
 
@@ -80,4 +80,4 @@ The UART loop retains newline-delimited text parsing for diagnostics and compati
 - `COMMAND,ARM`, `COMMAND,DISARM`, `COMMAND,ESTOP`, `COMMAND,RESET`, `COMMAND,CENTER`, `COMMAND,SYNC`
 - `COMMAND,THROTTLE,<value>`
 
-The text `COMMAND,ARM` and `COMMAND,RESET` paths do not apply the binary-HIL throttle and pilot-freshness checks described above. They remain separate compatibility behavior. HIL motor values are software outputs, not physical ESC PWM.
+The text `COMMAND,ARM` and `COMMAND,RESET` paths do not apply the binary-HIL throttle and pilot-freshness checks described above. They are accepted only before binary `SYNC` enters the HIL session; text commands are rejected afterward. HIL motor values are software outputs, not physical ESC PWM.

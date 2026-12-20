@@ -11,7 +11,7 @@ import time
 from collections import deque
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from dashboard_server import DashboardService
 from hil_protocol import (
@@ -28,6 +28,7 @@ from hil_protocol import (
     MOTOR_FORMAT,
     MOTOR_TELEMETRY,
     MotorTelemetry,
+    MockMcuSerial,
     PILOT_FORMAT,
     PILOT_SETPOINT,
     PilotSetpoint,
@@ -50,7 +51,8 @@ from windows_timing import HighResolutionWait, high_resolution_time
 PHYSICS_STEP_S = 0.002
 MAX_PHYSICS_CATCHUP_STEPS = 16
 SENSOR_TX_PERIOD_S = 0.01
-PILOT_TX_PERIOD_S = 0.02
+PILOT_TX_PERIOD_S = 1.0 / 30.0
+SENSOR_INFLIGHT_RECOVERY_TIMEOUT_S = 0.04
 WEB_CONTROLLER_TIMEOUT_S = 0.25
 MCU_TIMEOUT_S = 0.5
 SENSOR_TIMEOUT_S = 0.15
@@ -329,6 +331,43 @@ def _web_controller_setpoint(command: dict[str, Any]) -> PilotSetpoint:
     )
 
 
+def _sensor_tx_allowed(
+    pending_key: tuple[int, int] | None,
+    pending_tx_at: float | None,
+    now: float,
+    recovery_timeout_s: float = SENSOR_INFLIGHT_RECOVERY_TIMEOUT_S,
+) -> bool:
+    if pending_key is None:
+        return True
+    if pending_tx_at is None:
+        return False
+    return now - pending_tx_at >= recovery_timeout_s
+
+
+def _pilot_setpoint_signature(setpoint: PilotSetpoint) -> tuple[Any, ...]:
+    return (
+        setpoint.roll_deg,
+        setpoint.pitch_deg,
+        setpoint.yaw_rate_rad_s,
+        setpoint.throttle,
+        setpoint.altitude_hold,
+        setpoint.altitude_m,
+    )
+
+
+def _parse_cli_throttle(command: str) -> float:
+    parts = command.split(maxsplit=1)
+    if len(parts) != 2:
+        raise ValueError("throttle value is required")
+    try:
+        throttle = float(parts[1])
+    except ValueError as error:
+        raise ValueError("throttle must be a finite number in [0, 1]") from error
+    if not math.isfinite(throttle) or not 0.0 <= throttle <= 1.0:
+        raise ValueError("throttle must be a finite number in [0, 1]")
+    return throttle
+
+
 def _unexpected_mcu_disarm(
     was_armed: bool,
     is_armed: bool,
@@ -356,7 +395,9 @@ def _web_arm_gate_reason(
     arm_requested: bool = False,
     mcu_arm_not_confirmed: bool = False,
 ) -> str:
-    if estop_latched:
+    if estop_latched or (
+        telemetry is not None and telemetry.failsafe_latched
+    ):
         return "ESTOP_LATCHED"
     if not pilot_owner:
         return "OBSERVER_ONLY"
@@ -391,6 +432,43 @@ def _web_arm_gate_reason(
     return "READY_TO_ARM"
 
 
+def _web_estop_reset_gate_reason(
+    *,
+    pilot_owner: bool,
+    command: dict[str, Any] | None,
+    telemetry: MotorTelemetry | None,
+    telemetry_age_s: float | None,
+    sensor_age_s: float | None,
+    mcu_timeout_s: float = MCU_TIMEOUT_S,
+    uart_connected: bool = True,
+) -> str | None:
+    if not pilot_owner:
+        return "OBSERVER_ONLY"
+    if command is None:
+        return "PILOT_SETPOINT_STALE"
+    if command.get("throttle") != 0.0:
+        return "THROTTLE_ABOVE_0_PERCENT"
+    if command.get("arm") or command.get("estop"):
+        return "PILOT_NOT_DISARMED"
+    if not uart_connected or telemetry is None:
+        return "NO_MCU_UART_RX"
+    if telemetry.armed:
+        return "MCU_ARMED"
+    if not telemetry.failsafe_latched:
+        return "ESTOP_NOT_LATCHED"
+    if telemetry_age_s is None or telemetry_age_s > mcu_timeout_s:
+        return "MCU_UART_STALE"
+    if not telemetry.calibrated:
+        return "MCU_NOT_CALIBRATED"
+    if telemetry.sensor_valid is False:
+        return "MCU_SENSOR_INVALID"
+    if sensor_age_s is None:
+        return "NO_VIRTUAL_IMU_TX"
+    if sensor_age_s > SENSOR_TIMEOUT_S:
+        return "VIRTUAL_IMU_STALE"
+    return None
+
+
 def _mcu_stale_reason(
     link_state: dict[str, Any],
     telemetry_received_at: float | None,
@@ -417,121 +495,6 @@ def _mcu_stale_reason(
         return "RX timeout: no valid MCU telemetry has arrived"
     age_ms = max(0.0, now - telemetry_received_at) * 1000.0
     return f"RX timeout: no valid MCU telemetry for {age_ms:.0f} ms"
-
-
-class MockMcuSerial:
-    """Binary protocol loopback MCU for testing the host/browser pipeline."""
-
-    def __init__(self, timeout: float = 0.01):
-        self.timeout = timeout
-        self._responses: queue.Queue[bytes] = queue.Queue()
-        self._armed = False
-        self._calibrated = False
-        self._estop = False
-        self._stable_imu_samples = 0
-        self._have_pilot = False
-        self._pilot = (0, 0, 0, 0, 0)
-        self._motors = (0, 0, 0, 0)
-        self._attitude = (0, 0, 0)
-        self._altitude_cm = 0
-        self._vertical_velocity_cm_s = 0
-        self._remaining = b""
-
-    def __enter__(self) -> MockMcuSerial:
-        return self
-
-    def __exit__(self, *_: object) -> None:
-        return None
-
-    def close(self) -> None:
-        return None
-
-    def read(self, size: int) -> bytes:
-        if self._remaining:
-            data, self._remaining = self._remaining[:size], self._remaining[size:]
-            return data
-        try:
-            packet = self._responses.get(timeout=self.timeout)
-        except queue.Empty:
-            return b""
-        data, self._remaining = packet[:size], packet[size:]
-        return data
-
-    def write(self, packet: bytes) -> int:
-        frame = decode(packet)
-        if frame.packet_type == SYNC_PACKET:
-            self._armed = False
-            self._calibrated = False
-            self._estop = False
-            self._stable_imu_samples = 0
-            self._have_pilot = False
-            self._pilot = (0, 0, 0, 0, 0)
-            self._motors = (0, 0, 0, 0)
-        elif frame.packet_type == VIRTUAL_IMU:
-            self._process_imu(frame)
-        elif frame.packet_type == PILOT_SETPOINT:
-            self._pilot = PILOT_FORMAT.unpack(frame.payload)
-            self._have_pilot = True
-            self._update_motors()
-        elif frame.packet_type == COMMAND:
-            command = frame.payload[0]
-            if command == CMD_ARM and self._calibrated and self._have_pilot and not self._estop:
-                self._armed = True
-            elif command == CMD_DISARM:
-                self._armed = False
-            elif command == CMD_ESTOP:
-                self._armed = False
-                self._estop = True
-            elif command == CMD_RESET and self._calibrated:
-                self._estop = False
-            self._update_motors()
-        self._responses.put_nowait(self._telemetry_frame(frame))
-        return len(packet)
-
-    def _process_imu(self, frame: Frame) -> None:
-        values = IMU_FORMAT.unpack(frame.payload)
-        ax, ay, az = (value * 0.001 for value in values[:3])
-        gx, gy, gz = (value * 0.00001 for value in values[3:6])
-        acceleration_magnitude = math.sqrt(ax * ax + ay * ay + az * az)
-        gyro_magnitude = math.sqrt(gx * gx + gy * gy + gz * gz)
-        if gyro_magnitude < 0.15 and 7.0 < acceleration_magnitude < 12.5:
-            self._stable_imu_samples += 1
-            if self._stable_imu_samples >= 10:
-                self._calibrated = True
-        else:
-            self._stable_imu_samples = 0
-
-    def _update_motors(self) -> None:
-        if not self._armed or not self._calibrated or self._estop:
-            self._motors = (0, 0, 0, 0)
-            return
-        roll, pitch, yaw, throttle, _flags = self._pilot
-        collective = throttle
-        roll_mix = roll / 6000.0 * 100.0
-        pitch_mix = pitch / 6000.0 * 100.0
-        yaw_mix = yaw / 5000.0 * 100.0
-        mixed = (
-            collective + roll_mix + pitch_mix + yaw_mix,
-            collective - roll_mix + pitch_mix - yaw_mix,
-            collective - roll_mix - pitch_mix + yaw_mix,
-            collective + roll_mix - pitch_mix - yaw_mix,
-        )
-        self._motors = tuple(max(0, min(1000, round(value))) for value in mixed)
-
-    def _telemetry_frame(self, triggering_frame: Frame) -> bytes:
-        flags = (
-            (FLAG_ARMED if self._armed else 0)
-            | (FLAG_CALIBRATED if self._calibrated else 0)
-            | (FLAG_ALTITUDE_HOLD if self._pilot[4] else 0)
-        )
-        payload = MOTOR_FORMAT.pack(
-            *self._motors, flags, *self._attitude, 0, 0, 0,
-            self._altitude_cm, self._vertical_velocity_cm_s,
-        )
-        return encode_frame(Frame(
-            MOTOR_TELEMETRY, triggering_frame.sequence,
-            triggering_frame.timestamp_ms, payload,
-        ))
 
 
 class ReconnectingSerial:
@@ -569,27 +532,36 @@ class ReconnectingSerial:
         if port is not None:
             port.close()
 
+
     def read(self, size: int) -> bytes:
         port = self._ensure_open()
         if port is None:
             return b""
-        try:
-            return port.read(size)
-        except (self._serial_module.SerialException, OSError) as error:
-            self._mark_disconnected(port, error)
-            return b""
+        with self._lock:
+            if self._closed or self._port is not port:
+                return b""
+            try:
+                return port.read(size)
+            except (self._serial_module.SerialException, OSError) as error:
+                self._mark_disconnected_locked(port, error)
+                return b""
 
     def write(self, packet: bytes) -> int:
         port = self._ensure_open()
         if port is None:
-            self._link_state["dropped_frames"] += 1
+            with self._lock:
+                self._link_state["dropped_frames"] += 1
             return 0
-        try:
-            return port.write(packet)
-        except (self._serial_module.SerialException, OSError) as error:
-            self._mark_disconnected(port, error)
-            self._link_state["dropped_frames"] += 1
-            return 0
+        with self._lock:
+            if self._closed or self._port is not port:
+                self._link_state["dropped_frames"] += 1
+                return 0
+            try:
+                return port.write(packet)
+            except (self._serial_module.SerialException, OSError) as error:
+                self._mark_disconnected_locked(port, error)
+                self._link_state["dropped_frames"] += 1
+                return 0
 
     def _ensure_open(self) -> Any | None:
         with self._lock:
@@ -641,20 +613,59 @@ class ReconnectingSerial:
 
     def _mark_disconnected(self, port: Any, error: Exception) -> None:
         with self._lock:
-            if self._port is not port:
-                return
-            self._port = None
-            self._retry_after = high_resolution_time() + self._reconnect_delay_s
-            self._link_state["connected"] = False
-            self._link_state["last_error"] = str(error)
-            if high_resolution_time() >= self._next_log_at:
-                LOGGER.error(
-                    "MCU UART disconnected (%s); virtual vehicle disarmed, "
-                    "retrying in %.1f s.",
-                    error, self._reconnect_delay_s,
-                )
-                self._next_log_at = high_resolution_time() + 5.0
-            port.close()
+            self._mark_disconnected_locked(port, error)
+
+    def _mark_disconnected_locked(self, port: Any, error: Exception) -> None:
+        if self._port is not port:
+            return
+        self._port = None
+        self._retry_after = high_resolution_time() + self._reconnect_delay_s
+        self._link_state["connected"] = False
+        self._link_state["last_error"] = str(error)
+        if high_resolution_time() >= self._next_log_at:
+            LOGGER.error(
+                "MCU UART disconnected (%s); virtual vehicle disarmed, "
+                "retrying in %.1f s.",
+                error, self._reconnect_delay_s,
+            )
+            self._next_log_at = high_resolution_time() + 5.0
+        port.close()
+
+
+class _ShutdownDisarmContext:
+    def __init__(
+        self,
+        port_context: Any,
+        stop: threading.Event,
+        writer: Callable[[], threading.Thread | None],
+        connected: Callable[[], bool],
+        packet_factory: Callable[[], bytes],
+    ):
+        self._port_context = port_context
+        self._stop = stop
+        self._writer = writer
+        self._connected = connected
+        self._packet_factory = packet_factory
+        self._port: Any | None = None
+
+    def __enter__(self) -> Any:
+        self._port = self._port_context.__enter__()
+        return self._port
+
+    def __exit__(self, exc_type: Any, exc: Any, traceback: Any) -> bool:
+        self._stop.set()
+        writer = self._writer()
+        if writer is not None and writer.is_alive():
+            writer.join(timeout=0.5)
+        try:
+            if self._connected() and self._port is not None:
+                packet = self._packet_factory()
+                written = self._port.write(packet)
+                if written != len(packet):
+                    LOGGER.error("MCU shutdown DISARM was not fully transmitted.")
+        except Exception as error:
+            LOGGER.error("MCU shutdown DISARM transmit failed: %s", error)
+        return bool(self._port_context.__exit__(exc_type, exc, traceback))
 
 
 def _serial_read_loop(
@@ -669,10 +680,15 @@ def _serial_read_loop(
     link_state: dict[str, Any] | None = None,
 ) -> None:
     decoder = FrameDecoder()
-    text_tail = ""
+    line_buffer = ""
     try:
         while not stop.is_set():
-            data = port.read(1)
+            try:
+                available = int(getattr(port, "in_waiting", 0))
+                read_size = max(1, min(256, available))
+            except (OSError, TypeError, ValueError):
+                read_size = 1
+            data = port.read(read_size)
             if not data:
                 if link_state is not None and not link_state.get("connected", True):
                     stop.wait(0.01)
@@ -681,8 +697,10 @@ def _serial_read_loop(
             before_malformed_frames = decoder.malformed_frames
             frames = decoder.feed(data)
             if link_state is not None:
-                text_tail = (text_tail + data.decode("ascii", "ignore"))[-128:]
-                for line in text_tail.splitlines():
+                lines = (line_buffer + data.decode("ascii", "ignore")).split("\n")
+                line_buffer = lines.pop()[-128:]
+                for line in lines:
+                    line = line.rstrip("\r")
                     if line.startswith("ERROR,uart,"):
                         error_code = line.split(",", 2)[2].strip().upper()
                         link_state["last_frame_error"] = f"MCU_UART_{error_code}"
@@ -717,7 +735,7 @@ def _serial_read_loop(
                                 sequence = frame.sequence
                     timing.record_uart_rx(received_at, sequence, response_stream)
                 try:
-                    incoming.put_nowait(frame)
+                    incoming.put_nowait((received_at, frame))
                 except queue.Full:
                     try:
                         incoming.get_nowait()
@@ -739,7 +757,7 @@ def _serial_write_loop(
     stop: threading.Event,
     serial_error: dict[str, str | None],
     timing: HILTimingMonitor | None = None,
-    sensor_transmit_times: dict[int, float] | None = None,
+    sensor_transmit_times: dict[tuple[int, int], float] | None = None,
     sensor_transmit_lock: Any | None = None,
     diagnostics: dict[str, Any] | None = None,
     pending_request_types: dict[tuple[int, int], list[int]] | None = None,
@@ -751,71 +769,92 @@ def _serial_write_loop(
                 packet = outgoing.get(timeout=0.05)
             except queue.Empty:
                 continue
-            frame = decode(packet)
-            write_started = high_resolution_time()
-            if pending_request_types is not None and pending_request_lock is not None:
-                with pending_request_lock:
-                    key = (frame.sequence, frame.timestamp_ms)
-                    pending_request_types.setdefault(key, []).append(frame.packet_type)
-                    while len(pending_request_types) > 4096:
-                        pending_request_types.pop(next(iter(pending_request_types)))
-            if frame.packet_type == VIRTUAL_IMU and sensor_transmit_times is not None:
-                if sensor_transmit_lock is None:
-                    raise RuntimeError("sensor transmit timestamp lock is required")
-                with sensor_transmit_lock:
-                    sensor_transmit_times[frame.timestamp_ms] = write_started
-                    if len(sensor_transmit_times) > 256:
-                        oldest = next(iter(sensor_transmit_times))
-                        del sensor_transmit_times[oldest]
-            written = port.write(packet)
-            write_finished = high_resolution_time()
-            if written == 0:
-                if diagnostics is not None:
-                    diagnostics["dropped_frames"] = (
-                        diagnostics.get("dropped_frames", 0) + 1
-                    )
+            try:
+                frame = decode(packet)
+                write_started = high_resolution_time()
+                key = (frame.sequence, frame.timestamp_ms)
                 if pending_request_types is not None and pending_request_lock is not None:
                     with pending_request_lock:
-                        key = (frame.sequence, frame.timestamp_ms)
-                        request_types = pending_request_types.get(key, [])
-                        if frame.packet_type in request_types:
-                            request_types.remove(frame.packet_type)
-                        if not request_types:
-                            pending_request_types.pop(key, None)
-                if (
-                    frame.packet_type == VIRTUAL_IMU
-                    and sensor_transmit_times is not None
-                    and sensor_transmit_lock is not None
-                ):
+                        pending_request_types.setdefault(key, []).append(frame.packet_type)
+                        while len(pending_request_types) > 4096:
+                            pending_request_types.pop(next(iter(pending_request_types)))
+                if frame.packet_type == VIRTUAL_IMU and sensor_transmit_times is not None:
+                    if sensor_transmit_lock is None:
+                        raise RuntimeError("sensor transmit timestamp lock is required")
                     with sensor_transmit_lock:
-                        sensor_transmit_times.pop(frame.timestamp_ms, None)
-                continue
-            if written != len(packet):
-                raise OSError(
-                    f"serial write accepted {written} of {len(packet)} frame bytes"
-                )
-            if frame.packet_type == VIRTUAL_IMU and timing is not None:
-                timing.record_uart_tx(write_finished, sensor_frame=True)
-            elif timing is not None:
-                timing.record_uart_tx(write_finished)
-            if diagnostics is not None:
-                diagnostics["written_frames"] = diagnostics.get("written_frames", 0) + 1
-                if frame.packet_type == VIRTUAL_IMU:
-                    diagnostics["sensor_frames"] = diagnostics.get("sensor_frames", 0) + 1
-                    diagnostics["last_sensor_tx_at"] = write_finished
-                elif frame.packet_type == PILOT_SETPOINT:
-                    diagnostics["last_pilot_tx_at"] = write_finished
+                        sensor_transmit_times[key] = write_started
+                        if len(sensor_transmit_times) > 256:
+                            del sensor_transmit_times[next(iter(sensor_transmit_times))]
+                written = port.write(packet)
+                write_finished = high_resolution_time()
+                if written == 0:
+                    if diagnostics is not None:
+                        diagnostics["dropped_frames"] = (
+                            diagnostics.get("dropped_frames", 0) + 1
+                        )
+                    if pending_request_types is not None and pending_request_lock is not None:
+                        with pending_request_lock:
+                            request_types = pending_request_types.get(key, [])
+                            if frame.packet_type in request_types:
+                                request_types.remove(frame.packet_type)
+                            if not request_types:
+                                pending_request_types.pop(key, None)
+                    if (
+                        frame.packet_type == VIRTUAL_IMU
+                        and sensor_transmit_times is not None
+                        and sensor_transmit_lock is not None
+                    ):
+                        with sensor_transmit_lock:
+                            sensor_transmit_times.pop(key, None)
+                    continue
+                if written != len(packet):
+                    raise OSError(
+                        f"serial write accepted {written} of {len(packet)} frame bytes"
+                    )
+                if frame.packet_type == VIRTUAL_IMU and timing is not None:
+                    timing.record_uart_tx(write_finished, sensor_frame=True)
+                elif timing is not None:
+                    timing.record_uart_tx(write_finished)
+                if diagnostics is not None:
+                    diagnostics["written_frames"] = diagnostics.get("written_frames", 0) + 1
+                    if frame.packet_type == VIRTUAL_IMU:
+                        diagnostics["sensor_frames"] = diagnostics.get("sensor_frames", 0) + 1
+                        diagnostics["last_sensor_tx_at"] = write_finished
+                    elif frame.packet_type == PILOT_SETPOINT:
+                        diagnostics["last_pilot_tx_at"] = write_finished
+            finally:
+                outgoing.task_done()
     except Exception as error:
         if not stop.is_set():
             serial_error["error"] = str(error)
             stop.set()
 
 
-def _queue_serial_write(outgoing: queue.Queue[bytes], packet: bytes) -> None:
+def _queue_serial_write(
+    outgoing: queue.Queue[bytes],
+    packet: bytes,
+    priority: bool = False,
+    diagnostics: dict[str, Any] | None = None,
+) -> bool:
     try:
         outgoing.put_nowait(packet)
-    except queue.Full as error:
-        raise RuntimeError("MCU serial transmit queue is full") from error
+        return True
+    except queue.Full:
+        if not priority:
+            if diagnostics is not None:
+                diagnostics["dropped_frames"] = diagnostics.get("dropped_frames", 0) + 1
+            return False
+    while True:
+        try:
+            outgoing.get_nowait()
+            outgoing.task_done()
+        except queue.Empty:
+            pass
+        try:
+            outgoing.put_nowait(packet)
+            return True
+        except queue.Full:
+            continue
 
 
 def _log_writer_loop(
@@ -874,10 +913,10 @@ def _replay_writer_loop(
 
 def _command_input(commands: queue.Queue[str], stop: threading.Event) -> None:
     print(
-        "HIL commands: /arm, /disarm, /estop, /reset, "
-        "/throttle 0.00..1.00, /altitude 0..20m, /up delta_m, "
-        "/altitude-off, /quit"
+        "HIL commands: /disarm, /estop, /reset, /altitude 0..20m, "
+        "/up delta_m, /altitude-off, /quit"
     )
+    print("Use the dashboard pilot for ARM and throttle; the CLI does not send pilot setpoints.")
     while not stop.is_set():
         try:
             command = input().strip()
@@ -984,9 +1023,10 @@ def run_hil(
     telemetry: MotorTelemetry | None = None
     current_state: VehicleState | None = None
     timing = HILTimingMonitor()
+    timing_snapshot = timing.snapshot(high_resolution_time())
     telemetry_received_at: float | None = None
     communication_latency_ms: float | None = None
-    pending_sensor_sent_at: dict[int, float] = {}
+    pending_sensor_sent_at: dict[tuple[int, int], float] = {}
     sensor_transmit_lock = threading.Lock()
     pending_request_types: dict[tuple[int, int], list[int]] = {}
     pending_request_lock = threading.Lock()
@@ -996,6 +1036,9 @@ def run_hil(
     pilot_sequence = 0
     sensor_sequence = 0
     command_sequence = 0
+    pending_sensor_inflight: tuple[int, int] | None = None
+    pending_sensor_tx_at: float | None = None
+    last_sent_pilot_signature: tuple[Any, ...] | None = None
     last_sensor_tx = 0.0
     last_sensor_sample_timestamp_ms: int | None = None
     last_pilot_tx = 0.0
@@ -1006,11 +1049,12 @@ def run_hil(
     controller_stale_disarmed = False
     throttle = 0.0
     web_input = WebControllerFailsafe()
-    web_controller_connected = False
+    pilot_owner = False
     web_timed_out = False
     web_arm_requested = False
     web_arm_refused = False
     web_arm_blocked = False
+    web_estop_reset_pending = False
     web_arm_sent_at: float | None = None
     web_arm_confirmation_failed = False
     web_estop_latched = False
@@ -1053,6 +1097,57 @@ def run_hil(
         replay_thread.start()
     replay_step_index = 0
     loop_waiter: HighResolutionWait | None = None
+    last_timing_snapshot_at = 0.0
+
+    def queue_serial_write(packet: bytes, *, priority: bool = False) -> bool:
+        return _queue_serial_write(
+            outgoing, packet, priority=priority,
+            diagnostics=serial_write_diagnostics,
+        )
+
+    def request_estop_reset(command: dict[str, Any] | None, now: float) -> str | None:
+        nonlocal command_sequence, pilot_sequence, last_pilot_tx
+        nonlocal latest_setpoint, web_estop_reset_pending
+
+        reason = _web_estop_reset_gate_reason(
+            pilot_owner=pilot_owner,
+            command=command,
+            telemetry=telemetry,
+            telemetry_age_s=(
+                None if telemetry_received_at is None else now - telemetry_received_at
+            ),
+            sensor_age_s=(
+                None if serial_write_diagnostics["last_sensor_tx_at"] is None else
+                now - serial_write_diagnostics["last_sensor_tx_at"]
+            ),
+            mcu_timeout_s=mcu_timeout_s,
+            uart_connected=serial_link_state["connected"],
+        )
+        if reason is not None:
+            return reason
+
+        latest_setpoint = _web_controller_setpoint(command)
+        timestamp_ms = int((now - sim_origin) * 1000) & 0xFFFFFFFF
+        if not queue_serial_write(encode_pilot(
+            pilot_sequence, timestamp_ms, latest_setpoint,
+        )):
+            return "MCU_UART_TX_QUEUE_FULL"
+        pilot_sequence = (pilot_sequence + 1) & 0xFFFF
+        last_pilot_tx = now - sim_origin
+        if not queue_serial_write(encode_command(
+            command_sequence, timestamp_ms, CMD_RESET,
+        )):
+            return "MCU_UART_TX_QUEUE_FULL"
+        command_sequence = (command_sequence + 1) & 0xFFFF
+        web_estop_reset_pending = True
+        return None
+
+    def shutdown_disarm_packet() -> bytes:
+        nonlocal command_sequence
+        sequence = command_sequence
+        command_sequence = (command_sequence + 1) & 0xFFFF
+        timestamp = int((high_resolution_time() - sim_origin) * 1000) & 0xFFFFFFFF
+        return encode_command(sequence, timestamp, CMD_DISARM)
 
     def log_event(
         event: str,
@@ -1087,7 +1182,6 @@ def run_hil(
             true_altitude = current_state.altitude_m
             barometer_pressure = current_state.sensors.barometric_pressure_pa
             barometer_altitude = current_state.sensors.barometric_altitude_m
-        timing_snapshot = timing.snapshot(high_resolution_time())
         entry = (
             datetime.now().astimezone().isoformat(timespec="milliseconds"),
             event,
@@ -1129,7 +1223,7 @@ def run_hil(
             int(timing_snapshot["degraded"]),
             int(pilot_arm_requested),
             int(pilot_estop_requested),
-            int(web_controller_connected),
+            int(pilot_owner),
             "" if telemetry is None else int(telemetry.calibrated),
             arm_gate_reason,
             "" if mcu_sensor_valid is None else int(mcu_sensor_valid),
@@ -1168,12 +1262,18 @@ def run_hil(
             if mock_mcu else
             ReconnectingSerial(serial, port_name, baud, serial_link_state)
         )
-        with port_context as port:
+        with _ShutdownDisarmContext(
+            port_context,
+            stop,
+            lambda: serial_writer,
+            lambda: bool(serial_link_state["connected"]),
+            shutdown_disarm_packet,
+        ) as port:
             if mock_mcu:
                 print("Mock MCU enabled: no serial port is opened.")
                 serial_link_state["connected"] = True
                 serial_link_state["generation"] = 1
-                _queue_serial_write(outgoing, encode_sync(command_sequence, 0))
+                queue_serial_write(encode_sync(command_sequence, 0), priority=True)
             else:
                 print(
                     f"HIL UART owner: {port_name} at {baud} baud, 8N1 "
@@ -1212,6 +1312,9 @@ def run_hil(
                 if replay_errors["error"] is not None:
                     raise RuntimeError(f"HIL replay recording failed: {replay_errors['error']}")
                 now = high_resolution_time()
+                if now - last_timing_snapshot_at >= DASHBOARD_PERIOD_S:
+                    timing_snapshot = timing.snapshot(now)
+                    last_timing_snapshot_at = now
                 rx_time = serial_link_state["last_telemetry_at"]
                 if rx_time is not None and (
                     telemetry_received_at is None or
@@ -1236,13 +1339,14 @@ def run_hil(
                         break
                     event = pilot_message["event"]
                     if event == "connect":
-                        web_controller_connected = True
+                        pilot_owner = True
                         web_timed_out = False
                         LOGGER.info("Web controller ownership granted.")
                     elif event == "command":
+                        if not pilot_owner:
+                            continue
                         arm_was_requested = pilot_arm_requested
                         web_input.update(pilot_message, pilot_message["received_at"])
-                        web_controller_connected = True
                         web_timed_out = False
                         web_failsafe_reason = None
                         pilot_arm_requested = pilot_message["arm"]
@@ -1262,11 +1366,11 @@ def run_hil(
                                 pilot_arm_requested = False
                                 web_arm_blocked = True
                                 bridge_arm_permitted = False
-                                _queue_serial_write(outgoing, encode_command(
+                                queue_serial_write(encode_command(
                                     command_sequence,
                                     int((now - sim_origin) * 1000) & 0xFFFFFFFF,
                                     CMD_ESTOP,
-                                ))
+                                ), priority=True)
                                 command_sequence = (command_sequence + 1) & 0xFFFF
                         elif not pilot_message["arm"]:
                             web_arm_refused = False
@@ -1292,6 +1396,20 @@ def run_hil(
                             web_failsafe_reason = "ARM_REFUSED_THROTTLE"
                         else:
                             web_arm_refused = False
+                    elif event == "reset":
+                        reset_reason = request_estop_reset(
+                            web_input.current(now), now,
+                        )
+                        if reset_reason is None:
+                            LOGGER.info(
+                                "Web controller ESTOP reset sent at 0%% throttle while disarmed; "
+                                "waiting for MCU confirmation."
+                            )
+                        else:
+                            LOGGER.warning(
+                                "Web controller ESTOP reset refused: %s.",
+                                reset_reason,
+                            )
                     elif event in ("invalid", "disconnect"):
                         LOGGER.warning(
                             "Web pilot %s; disarming: %s.",
@@ -1299,7 +1417,8 @@ def run_hil(
                             pilot_message.get("reason", "controller disconnected"),
                         )
                         web_input.clear()
-                        web_controller_connected = event != "disconnect"
+                        if event == "disconnect":
+                            pilot_owner = False
                         web_timed_out = True
                         pilot_arm_requested = False
                         pilot_estop_requested = False
@@ -1314,15 +1433,15 @@ def run_hil(
                             "INVALID_PILOT_CMD" if event == "invalid" else
                             "WEB_CONTROLLER_DISCONNECTED"
                         )
-                        _queue_serial_write(outgoing, encode_command(
+                        queue_serial_write(encode_command(
                             command_sequence,
                             int((now - sim_origin) * 1000) & 0xFFFFFFFF,
                             CMD_DISARM,
-                        ))
+                        ), priority=True)
                         command_sequence = (command_sequence + 1) & 0xFFFF
                 while True:
                     try:
-                        frame = incoming.get_nowait()
+                        received_at, frame = incoming.get_nowait()
                     except queue.Empty:
                         break
                     if frame.packet_type != MOTOR_TELEMETRY:
@@ -1332,8 +1451,35 @@ def run_hil(
                     except ValueError as error:
                         last_error = f"invalid MCU telemetry: {error}"
                         continue
+                    acknowledge_key = (frame.sequence, frame.timestamp_ms)
+                    if acknowledge_key == pending_sensor_inflight:
+                        pending_sensor_inflight = None
+                        pending_sensor_tx_at = None
                     was_armed = bool(telemetry and telemetry.armed)
                     telemetry = received_telemetry
+                    if telemetry.failsafe_latched:
+                        if not web_estop_latched:
+                            vehicle.emergency_stop()
+                        web_estop_latched = True
+                        web_arm_requested = False
+                        web_arm_sent_at = None
+                        web_arm_confirmation_failed = False
+                        web_arm_refused = True
+                        web_arm_blocked = True
+                        bridge_arm_permitted = False
+                        pilot_arm_requested = False
+                        web_failsafe_reason = "ESTOP_LATCHED"
+                    elif web_estop_reset_pending:
+                        web_estop_latched = False
+                        web_estop_reset_pending = False
+                        vehicle.reset_emergency_stop()
+                        web_arm_requested = False
+                        web_arm_sent_at = None
+                        web_arm_confirmation_failed = False
+                        web_arm_refused = False
+                        web_arm_blocked = True
+                        bridge_arm_permitted = False
+                        web_failsafe_reason = None
                     if _unexpected_mcu_disarm(
                         was_armed,
                         telemetry.armed,
@@ -1354,15 +1500,19 @@ def run_hil(
                         web_arm_refused = False
                         pilot_arm_requested = False
                         web_failsafe_reason = f"MCU_FAILSAFE_{reason}"
-                    timing.record_mcu_diagnostics(now, telemetry)
-                    telemetry_received_at = (
-                        serial_link_state["last_telemetry_at"] or now
-                    )
+                    timing.record_mcu_diagnostics(received_at, telemetry)
+                    telemetry_received_at = received_at
                     with sensor_transmit_lock:
-                        sent_at = pending_sensor_sent_at.pop(frame.timestamp_ms, None)
+                        sent_at = pending_sensor_sent_at.pop(
+                            (frame.sequence, frame.timestamp_ms), None
+                        )
                     if sent_at is not None:
-                        communication_latency_ms = max(0.0, (now - sent_at) * 1000.0)
-                        timing.record_round_trip(communication_latency_ms)
+                        communication_latency_ms = max(
+                            0.0, (received_at - sent_at) * 1000.0
+                        )
+                        timing.record_round_trip(
+                            communication_latency_ms, received_at
+                        )
                     log_event(
                         "MCU_MOTOR_TELEMETRY",
                         source="MCU",
@@ -1392,11 +1542,11 @@ def run_hil(
                     elif telemetry.armed:
                         vehicle.disarm()
                         if not unauthorized_arm_disarmed:
-                            _queue_serial_write(outgoing, encode_command(
+                            queue_serial_write(encode_command(
                                 command_sequence,
                                 int((now - sim_origin) * 1000) & 0xFFFFFFFF,
                                 CMD_DISARM,
-                            ))
+                            ), priority=True)
                             command_sequence = (command_sequence + 1) & 0xFFFF
                             unauthorized_arm_disarmed = True
                     else:
@@ -1414,10 +1564,20 @@ def run_hil(
                         break
                     if command.startswith("/throttle "):
                         try:
-                            throttle = float(command.split(maxsplit=1)[1])
-                            altitude_hold = False
-                        except (ValueError, IndexError) as error:
+                            _parse_cli_throttle(command)
+                        except ValueError as error:
                             print(f"Invalid throttle command: {error}")
+                        else:
+                            if not pilot_owner or web_input.current(now) is None:
+                                print(
+                                    "CLI throttle refused: no active pilot setpoint "
+                                    "stream; connect a dashboard pilot."
+                                )
+                            else:
+                                print(
+                                    "CLI throttle refused: pilot setpoints are owned "
+                                    "by the dashboard controller."
+                                )
                         continue
                     if command.startswith("/altitude "):
                         try:
@@ -1461,6 +1621,18 @@ def run_hil(
                     if command_id is None:
                         print(f"Unknown HIL command: {command}")
                         continue
+                    if command == "/arm":
+                        if not pilot_owner or web_input.current(now) is None:
+                            print(
+                                "CLI /arm refused: no active pilot setpoint stream; "
+                                "connect a dashboard pilot."
+                            )
+                            continue
+                        print(
+                            "CLI /arm refused: use the dashboard controller while "
+                            "it owns the pilot setpoint stream."
+                        )
+                        continue
                     if command == "/estop":
                         vehicle.emergency_stop()
                         bridge_arm_permitted = False
@@ -1470,21 +1642,18 @@ def run_hil(
                         web_arm_requested = False
                         web_arm_sent_at = None
                     elif command == "/reset":
-                        vehicle.reset_emergency_stop()
-                        bridge_arm_permitted = False
-                        web_estop_latched = False
-                        web_arm_requested = False
-                        web_arm_sent_at = None
-                        web_arm_confirmation_failed = False
-                        pilot_arm_requested = False
-                        web_arm_blocked = True
-                        pilot_estop_requested = False
+                        reset_reason = request_estop_reset(
+                            web_input.current(now), now,
+                        )
+                        if reset_reason is not None:
+                            print(f"ESTOP reset refused: {reset_reason}.")
+                        continue
                     elif command == "/arm":
                         bridge_arm_permitted = True
-                    _queue_serial_write(outgoing, encode_command(
+                    queue_serial_write(encode_command(
                         command_sequence, int((now - sim_origin) * 1000) & 0xFFFFFFFF,
                         command_id,
-                    ))
+                    ), priority=command_id in (CMD_DISARM, CMD_ESTOP))
                     command_sequence = (command_sequence + 1) & 0xFFFF
 
                 web_command: dict[str, Any] | None = None
@@ -1500,7 +1669,6 @@ def run_hil(
                 if web_command is None:
                     if web_input.received_at is not None and not web_timed_out:
                         web_timed_out = True
-                        web_controller_connected = False
                         throttle = 0.0
                         LOGGER.warning(
                             "Pilot failsafe: WEB_CONTROLLER_HEARTBEAT_TIMEOUT."
@@ -1513,11 +1681,11 @@ def run_hil(
                         vehicle.disarm()
                         web_failsafe_reason = "WEB_CONTROLLER_TIMEOUT"
                         controller_failsafe = web_failsafe_reason
-                        _queue_serial_write(outgoing, encode_command(
+                        queue_serial_write(encode_command(
                             command_sequence,
                             int((now - sim_origin) * 1000) & 0xFFFFFFFF,
                             CMD_DISARM,
-                        ))
+                        ), priority=True)
                         command_sequence = (command_sequence + 1) & 0xFFFF
                 else:
                     throttle = web_command["throttle"]
@@ -1526,7 +1694,7 @@ def run_hil(
                         requested_arm = False
                     if requested_arm and not web_arm_requested and not web_arm_refused:
                         gate = _web_arm_gate_reason(
-                            pilot_owner=web_controller_connected,
+                            pilot_owner=pilot_owner,
                             estop_latched=web_estop_latched,
                             arm_blocked=web_arm_blocked,
                             throttle=throttle,
@@ -1551,7 +1719,7 @@ def run_hil(
                             web_arm_sent_at = now
                             bridge_arm_permitted = True
                             LOGGER.info("Web controller arm request accepted; waiting for MCU armed telemetry.")
-                            _queue_serial_write(outgoing, encode_command(
+                            queue_serial_write(encode_command(
                                 command_sequence,
                                 int((now - sim_origin) * 1000) & 0xFFFFFFFF,
                                 CMD_ARM,
@@ -1567,16 +1735,17 @@ def run_hil(
                         web_arm_sent_at = None
                         bridge_arm_permitted = False
                         vehicle.disarm()
-                        _queue_serial_write(outgoing, encode_command(
+                        queue_serial_write(encode_command(
                             command_sequence,
                             int((now - sim_origin) * 1000) & 0xFFFFFFFF,
                             CMD_DISARM,
-                        ))
+                        ), priority=True)
                         command_sequence = (command_sequence + 1) & 0xFFFF
                 if (
                     web_arm_requested
                     and web_arm_sent_at is not None
                     and not (telemetry is not None and telemetry.armed)
+                    and not (telemetry is not None and telemetry.failsafe_latched)
                     and now - web_arm_sent_at >= ARM_CONFIRM_TIMEOUT_S
                 ):
                     web_arm_requested = False
@@ -1589,26 +1758,23 @@ def run_hil(
                         "Web controller arm failed: MCU_ARM_NOT_CONFIRMED after %.0f ms.",
                         ARM_CONFIRM_TIMEOUT_S * 1000,
                     )
-                    _queue_serial_write(outgoing, encode_command(
+                    queue_serial_write(encode_command(
                         command_sequence,
                         int((now - sim_origin) * 1000) & 0xFFFFFFFF,
                         CMD_DISARM,
-                    ))
+                    ), priority=True)
                     command_sequence = (command_sequence + 1) & 0xFFFF
                 if not controller_fresh and vehicle.armed and not controller_stale_disarmed:
                     LOGGER.warning("Pilot failsafe: %s.", controller_failsafe or "PILOT_NOT_READY")
                     vehicle.disarm()
                     bridge_arm_permitted = False
                     controller_stale_disarmed = True
-                    try:
-                        _queue_serial_write(outgoing, encode_command(
+                    queue_serial_write(encode_command(
                             command_sequence,
                             int((now - sim_origin) * 1000) & 0xFFFFFFFF,
                             CMD_DISARM,
-                        ))
-                        command_sequence = (command_sequence + 1) & 0xFFFF
-                    except serial.SerialException as error:
-                        last_error = f"controller-loss disarm transmit failed: {error}"
+                        ), priority=True)
+                    command_sequence = (command_sequence + 1) & 0xFFFF
                 elif controller_fresh:
                     controller_stale_disarmed = False
 
@@ -1635,11 +1801,11 @@ def run_hil(
                     web_arm_blocked = True
                     throttle = 0.0
                     if serial_link_state["connected"]:
-                        _queue_serial_write(outgoing, encode_command(
+                        queue_serial_write(encode_command(
                             command_sequence,
                             int((now - sim_origin) * 1000) & 0xFFFFFFFF,
                             CMD_DISARM,
-                        ))
+                        ), priority=True)
                         command_sequence = (command_sequence + 1) & 0xFFFF
                 elif mcu_fresh:
                     if mcu_stale_disarmed:
@@ -1684,33 +1850,43 @@ def run_hil(
 
                     if sim_time - last_sensor_tx >= SENSOR_TX_PERIOD_S:
                         last_sensor_tx = sim_time
-                        sensor = state.sensors
-                        sensor_timestamp_ms = int(sensor.timestamp_s * 1000) & 0xFFFFFFFF
-                        if sensor_timestamp_ms != last_sensor_sample_timestamp_ms:
-                            measurement = VirtualImuMeasurement(
-                                sensor.accelerometer_frd_m_s2,
-                                sensor.gyroscope_frd_rad_s,
-                                sensor.barometric_pressure_pa,
-                            )
-                            _queue_serial_write(outgoing, encode_virtual_imu(
-                                sensor_sequence, sensor_timestamp_ms, measurement,
-                            ))
-                            log_event(
-                                "VIRTUAL_IMU_TX",
-                                source="VIRTUAL PLANT",
-                                setpoint=latest_setpoint,
-                                commands_value=motor_commands,
-                                mcu_armed=bool(telemetry and telemetry.armed),
-                                virtual_imu=(
-                                    *sensor.accelerometer_frd_m_s2,
-                                    *sensor.gyroscope_frd_rad_s,
+                        if _sensor_tx_allowed(
+                            pending_sensor_inflight,
+                            pending_sensor_tx_at,
+                            now,
+                        ):
+                            sensor = state.sensors
+                            sensor_timestamp_ms = int(sensor.timestamp_s * 1000) & 0xFFFFFFFF
+                            if sensor_timestamp_ms != last_sensor_sample_timestamp_ms:
+                                measurement = VirtualImuMeasurement(
+                                    sensor.accelerometer_frd_m_s2,
+                                    sensor.gyroscope_frd_rad_s,
                                     sensor.barometric_pressure_pa,
-                                ),
-                                sensor_frame_sequence=sensor_sequence,
-                                sensor_frame_timestamp_ms=sensor_timestamp_ms,
-                            )
-                            sensor_sequence = (sensor_sequence + 1) & 0xFFFF
-                            last_sensor_sample_timestamp_ms = sensor_timestamp_ms
+                                )
+                                sensor_packet = encode_virtual_imu(
+                                    sensor_sequence, sensor_timestamp_ms, measurement,
+                                )
+                                if queue_serial_write(sensor_packet):
+                                    pending_sensor_inflight = (
+                                        sensor_sequence, sensor_timestamp_ms,
+                                    )
+                                    pending_sensor_tx_at = now
+                                    log_event(
+                                        "VIRTUAL_IMU_TX",
+                                        source="VIRTUAL PLANT",
+                                        setpoint=latest_setpoint,
+                                        commands_value=motor_commands,
+                                        mcu_armed=bool(telemetry and telemetry.armed),
+                                        virtual_imu=(
+                                            *sensor.accelerometer_frd_m_s2,
+                                            *sensor.gyroscope_frd_rad_s,
+                                            sensor.barometric_pressure_pa,
+                                        ),
+                                        sensor_frame_sequence=sensor_sequence,
+                                        sensor_frame_timestamp_ms=sensor_timestamp_ms,
+                                    )
+                                    sensor_sequence = (sensor_sequence + 1) & 0xFFFF
+                                    last_sensor_sample_timestamp_ms = sensor_timestamp_ms
 
                     if controller_fresh and sim_time - last_pilot_tx >= PILOT_TX_PERIOD_S:
                         if web_command is None:
@@ -1724,10 +1900,11 @@ def run_hil(
                             altitude_hold=altitude_hold,
                             altitude_m=altitude_target_m,
                         )
+                        pilot_signature = _pilot_setpoint_signature(latest_setpoint)
                         pilot_timestamp_ms = int(
                             state.timestamp_s * 1000
                         ) & 0xFFFFFFFF
-                        _queue_serial_write(outgoing, encode_pilot(
+                        queue_serial_write(encode_pilot(
                             pilot_sequence,
                             pilot_timestamp_ms,
                             latest_setpoint,
@@ -1744,11 +1921,11 @@ def run_hil(
                         )
                         pilot_sequence = (pilot_sequence + 1) & 0xFFFF
                         last_pilot_tx = sim_time
+                        last_sent_pilot_signature = pilot_signature
 
                     if sim_time - last_dashboard_tx >= DASHBOARD_PERIOD_S:
-                        timing_snapshot = timing.snapshot(now)
                         arm_gate_reason = _web_arm_gate_reason(
-                            pilot_owner=web_controller_connected,
+                            pilot_owner=pilot_owner,
                             estop_latched=web_estop_latched,
                             arm_blocked=web_arm_blocked,
                             throttle=throttle,
@@ -1757,6 +1934,7 @@ def run_hil(
                                 None if telemetry_received_at is None else
                                 now - telemetry_received_at
                             ),
+                            mcu_timeout_s=mcu_timeout_s,
                             uart_connected=serial_link_state["connected"],
                             sensor_age_s=(
                                 None if serial_write_diagnostics["last_sensor_tx_at"] is None else
@@ -1776,7 +1954,7 @@ def run_hil(
                             "mode": "HIL",
                             "simulation_running": True,
                             "controller_ready": controller_fresh,
-                            "controller_connected": web_controller_connected,
+                            "controller_connected": pilot_owner,
                             "controller_age_ms": web_input.age_ms(now),
                             "controller_rtt_ms": dashboard.get_pilot_rtt_ms(),
                             "mcu_connected": mcu_fresh,
@@ -1801,12 +1979,15 @@ def run_hil(
                                 telemetry and telemetry.armed and bridge_arm_permitted
                                 and mcu_fresh
                             ),
-                            "pilot_owner": web_controller_connected,
+                            "pilot_owner": pilot_owner,
                             "pilot_arm_requested": pilot_arm_requested,
                             "pilot_estop_requested": pilot_estop_requested,
                             "arm_gate_reason": arm_gate_reason,
                             "failsafe": (
-                                "ESTOP" if web_estop_latched else
+                                "ESTOP" if web_estop_latched or (
+                                    telemetry is not None and
+                                    telemetry.failsafe_latched
+                                ) else
                                 web_failsafe_reason if web_failsafe_reason is not None else
                                 controller_failsafe if controller_failsafe is not None else
                                 "MCU_STALE" if not mcu_fresh else
@@ -1839,7 +2020,7 @@ def run_hil(
                             "simulation": state.to_dict(),
                             "mcu": _mcu_state(telemetry),
                             "controller": {
-                                "connected": web_controller_connected,
+                                "connected": pilot_owner,
                                 "age_ms": web_input.age_ms(now),
                                 "heartbeat_hz": 30.0 if web_command is not None else None,
                                 "setpoint": None if latest_setpoint is None else {
@@ -1947,17 +2128,20 @@ def main() -> None:
             f"{final_state.altitude_m:.3f} m. Output: {args.replay_output}"
         )
         return
-    run_hil(
-        args.port,
-        args.baud,
-        dashboard_host=args.dashboard_host,
-        dashboard_http_port=args.dashboard_http_port,
-        dashboard_ws_port=args.dashboard_ws_port,
-        log_path=args.log,
-        replay_path=args.record_replay,
-        mock_mcu=args.mock_mcu,
-        mcu_timeout_ms=args.mcu_timeout_ms,
-    )
+    try:
+        run_hil(
+            args.port,
+            args.baud,
+            dashboard_host=args.dashboard_host,
+            dashboard_http_port=args.dashboard_http_port,
+            dashboard_ws_port=args.dashboard_ws_port,
+            log_path=args.log,
+            replay_path=args.record_replay,
+            mock_mcu=args.mock_mcu,
+            mcu_timeout_ms=args.mcu_timeout_ms,
+        )
+    except KeyboardInterrupt:
+        LOGGER.info("HIL bridge interrupted; shutdown DISARM was transmitted.")
 
 
 if __name__ == "__main__":

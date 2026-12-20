@@ -123,6 +123,19 @@ bool UART_Init(void)
     return true;
 }
 
+void UART_FlushRx(void)
+{
+    uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+    s_rxHead = 0U;
+    s_rxTail = 0U;
+    s_pendingErrors = 0U;
+    if (primask == 0U)
+    {
+        __enable_irq();
+    }
+}
+
 uart_read_result_t UART_ReadByte(uint8_t *byte)
 {
     uint32_t primask;
@@ -207,6 +220,15 @@ bool UART_Write(const uint8_t *data, uint32_t length)
         LPUART_WriteByte(LPUART0, data[index]);
     }
 
+    while ((LPUART_GetStatusFlags(LPUART0) &
+            kLPUART_TransmissionCompleteFlag) == 0U)
+    {
+        if ((uint32_t)(SYSTEM_TIME_GetCycles() - start) >= timeoutCycles)
+        {
+            return false;
+        }
+    }
+
     return true;
 }
 
@@ -219,7 +241,7 @@ bool UART_WriteLine(const char *line)
         return false;
     }
 
-    while ((line[length] != '\0') && (length < 255U))
+    while ((length < 255U) && (line[length] != '\0'))
     {
         length++;
     }

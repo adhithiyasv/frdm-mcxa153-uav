@@ -1,7 +1,8 @@
 {
   "version": 7,
   "cmakeMinimumRequired": {
-    "major": 3
+    "major": 3,
+    "minor": 27
   },
   "configurePresets": [
     {
@@ -13,6 +14,7 @@
       "inherits": "debug-env",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "debug",
+        "FC_MODE": "HIL",
         "SdkRootDirPath": "$env{MCUX_SDK_ROOT}",
         "CONFIG_TOOLCHAIN": "armgcc",
         "CMAKE_RUNTIME_OUTPUT_DIRECTORY": "${fileDir}/${presetName}",
@@ -31,6 +33,7 @@
       "inherits": "release-env",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "release",
+        "FC_MODE": "HIL",
         "SdkRootDirPath": "$env{MCUX_SDK_ROOT}",
         "CONFIG_TOOLCHAIN": "armgcc",
         "CMAKE_RUNTIME_OUTPUT_DIRECTORY": "${fileDir}/${presetName}",
