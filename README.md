@@ -6,7 +6,7 @@ Right now, the project runs in **hardware-in-the-loop (HIL)** mode. Bare-metal C
 
 **The shield has not been assembled or electrically validated. The project has not flown.**
 
-## Shield design
+## Shield design (REV-A)
 
 | Side view | Top view |
 |---|---|
