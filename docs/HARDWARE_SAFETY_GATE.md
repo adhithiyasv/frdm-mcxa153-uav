@@ -2,39 +2,39 @@
 
 ## Status
 
-**P0 / BLOCKED.** The repository must not remove the CMake `FC_MODE=HARDWARE` failure guard until every exit criterion below is evidence-backed.
+`FC_MODE=HARDWARE` remains blocked until every exit criterion below has evidence.
 
-## Independent hardware arming and ESTOP inhibit
+## Independent inhibit
 
-The minimum design requirement is an independent, fail-safe actuator inhibit that does not depend only on MCU software state.
+An independent, fail-safe actuator inhibit must not depend only on MCU software state.
 
-1. Propulsion PWM lines remain low or disabled from reset through boot.
-2. A hardwired arming switch or controller holds a known disarmed state at power-up.
-3. ESTOP removes actuator drive through a non-MCU-only circuit or a safety MCU/watchdog.
-4. MCU reset, MCU hang, UART loss, watchdog timeout, brownout, and latch-reset faults all produce a disarmed/zero-output state.
-5. The independent circuit has an observable state that can be probed without rotating machinery.
-6. The inhibit is fail-safe on connector loss, switch loss, or single-wire failure.
+- Propulsion PWM remains low or disabled from reset through boot.
+- Startup establishes a known disarmed state.
+- ESTOP removes actuator drive through a non-MCU-only circuit or safety controller.
+- MCU reset, hang, UART loss, watchdog, brownout, and latch-reset faults reach a disarmed state.
+- The inhibit state is observable without rotating machinery.
+- Connector or single-wire failure fails toward disarmed.
 
-## Software-to-hardware bring-up checklist
+J14 is an arming request on P3_15 only. It is not an independent inhibit.
 
-- Verify ground topology and power rail polarity without motors.
+## Bring-up
+
+- Verify ground and rail polarity with motors disconnected.
 - Verify USB/UBEC interaction and battery-divider limits.
-- Verify every sensor interface with the MCU in no-actuator mode.
-- Verify startup pin states with the ESC outputs disconnected.
-- Verify neutral PWM, deadband, and maximum-limit behavior with no propellers.
-- Verify software ESTOP and independent ESTOP both zero actuator outputs.
-- Verify loss of UART/heartbeat, brownout, sensor stale, and watchdog behavior.
-- Verify ESC throttle arming procedures with the shield and ESC documentation.
+- Verify sensor interfaces before actuator drive is enabled.
+- Verify startup pin states with ESC outputs disconnected.
+- Verify neutral PWM, deadband, limits, and ESTOP behavior with no propellers.
+- Test UART loss, brownout, stale sensor data, and watchdog behavior.
 
-## Required exit criteria
+## Exit criteria
 
-The hardware gate may be removed only when all are true:
+Hardware mode may be enabled only when:
 
-- physical IMU and barometer drivers are implemented and sanity-tested;
-- actuator PWM is implemented with measured startup, neutral, limit, and emergency timing;
-- independent hardware inhibit and ESTOP have passed scripted fault injection;
+- real IMU and barometer drivers pass sanity tests;
+- actuator PWM startup, neutral, limits, and emergency timing are measured;
+- independent inhibit and ESTOP pass fault injection;
 - sensor and PWM behavior is recorded against independent instruments;
-- battery/current/temperature limits are configured and documented;
+- battery/current/temperature limits are configured;
 - no propellers are used for initial validation;
 - the shield assembly and rail measurements match the selected fabrication revision; and
 - code review and safety review approve the exact hardware-mode image.
